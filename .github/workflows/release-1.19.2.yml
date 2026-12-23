@@ -1,0 +1,94 @@
+# Builds the mod on every push to a 1.19.2 branch and publishes the jar as a GitHub release
+name: Release 1.19.2
+
+on:
+  push:
+    branches:
+      - '1.19.2/**'
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Build and release
+    # The other branches build with a different setup
+    if: startsWith(github.ref, 'refs/heads/1.19.2/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew :forge:build --console=plain
+
+      - name: Find the mod jar
+        id: jar
+        run: |
+          mapfile -t jars < <(find forge/build/libs -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev-shadow.jar')
+          if [[ ${#jars[@]} -ne 1 ]]; then
+            echo "::error::Expected one mod jar, found ${#jars[@]}: ${jars[*]}"
+            exit 1
+          fi
+          version=$(unzip -p "${jars[0]}" META-INF/mods.toml | sed -n 's/^version *= *"\(.*\)"/\1/p' | head -1)
+          minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties)
+          forge=$(sed -n 's/^forge_version=.*-//p' gradle.properties)
+          if [[ ! "$version" =~ ^[0-9] ]]; then
+            echo "::error::Could not read the version from mods.toml: '$version'"
+            exit 1
+          fi
+          {
+            echo "path=${jars[0]}"
+            echo "version=$version"
+            echo "minecraft=$minecraft"
+            echo "forge=$forge"
+            echo "tag=$minecraft-$version"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JAR: ${{ steps.jar.outputs.path }}
+          TAG: ${{ steps.jar.outputs.tag }}
+          VERSION: ${{ steps.jar.outputs.version }}
+          MINECRAFT: ${{ steps.jar.outputs.minecraft }}
+          FORGE: ${{ steps.jar.outputs.forge }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::notice::Release $TAG already exists, skipping"
+            exit 0
+          fi
+          previous=$(git describe --tags --abbrev=0 --match "$MINECRAFT-*" 2> /dev/null || true)
+          {
+            echo "Minecraft $MINECRAFT, Forge $FORGE or newer 43.x. Needs Kotlin for Forge."
+            echo
+            if [[ -n "$previous" ]]; then
+              echo "Changes since $previous:"
+              git log --no-merges --format='- %s' "$previous..$GITHUB_SHA"
+            else
+              echo "First release of the $MINECRAFT backport."
+            fi
+          } > release_notes.md
+          gh release create "$TAG" "$JAR" \
+            --target "$GITHUB_SHA" \
+            --title "Valkyrien Skies ${VERSION%%+*} for Minecraft $MINECRAFT (${GITHUB_SHA::7})" \
+            --notes-file release_notes.md
