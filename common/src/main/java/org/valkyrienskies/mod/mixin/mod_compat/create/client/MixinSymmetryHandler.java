@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.valkyrienskies.core.api.ships.ClientShip;
 import org.valkyrienskies.mod.common.VSClientGameUtils;
+import org.valkyrienskies.mod.common.util.Minecraft1192Compat;
 
 @Mixin(SymmetryHandler.class)
 public class MixinSymmetryHandler {
@@ -27,7 +28,7 @@ public class MixinSymmetryHandler {
         if(ship != null) {
             Vector3d posInWorld = ship.getRenderTransform().getShipToWorld().transformPosition(pos.getX(), pos.getY(), pos.getZ(), new Vector3d());
             ms.translate(posInWorld.x - view.x, posInWorld.y - view.y, posInWorld.z - view.z);
-            ms.mulPose(ship.getRenderTransform().getShipToWorldRotation().get(new Quaternionf()));
+            Minecraft1192Compat.mulPose(ms, ship.getRenderTransform().getShipToWorldRotation().get(new Quaternionf()));
         } else original.call(ms, d, e, f);
     }
 }

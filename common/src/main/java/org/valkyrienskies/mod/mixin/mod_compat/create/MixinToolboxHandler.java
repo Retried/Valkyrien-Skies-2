@@ -35,7 +35,7 @@ public abstract class MixinToolboxHandler {
         @Local(argsOnly = true) Player player, @Local Vec3 location, @Local double maxRange
     ) {
         return instance.filter(p -> distance(
-            CompatUtil.INSTANCE.toSameSpaceAs(player.level(), location, p), p
+            CompatUtil.INSTANCE.toSameSpaceAs(player.level, location, p), p
         ) < maxRange * maxRange);
     }
 
@@ -51,7 +51,7 @@ public abstract class MixinToolboxHandler {
             // Functionally identical to (p1, p2) -> Double.compare(..., ...)
             // Suggested by IJ IDEA as a better option. I guess Eclipse doesn't do that...
             Comparator.comparingDouble(
-                p -> distance(CompatUtil.INSTANCE.toSameSpaceAs(player.level(), location, p), p))
+                p -> distance(CompatUtil.INSTANCE.toSameSpaceAs(player.level, location, p), p))
         );
     }
 
@@ -65,7 +65,7 @@ public abstract class MixinToolboxHandler {
     ) {
         // We cannot transform toolbox position to world because the original method accepts a Vec3 and a BlockPos.
         return original.call(
-            CompatUtil.INSTANCE.toSameSpaceAs(player.level(), playerPos, toolboxPos),
+            CompatUtil.INSTANCE.toSameSpaceAs(player.level, playerPos, toolboxPos),
             toolboxPos
         );
     }

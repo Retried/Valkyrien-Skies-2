@@ -101,7 +101,7 @@ public abstract class MixinDebugScreenOverlay {
                     angVel.y(),
                     angVel.z()
             ));
-            Vec3 pos = VSGameUtilsKt.toWorldCoordinates(ship, blockPos.getCenter());
+            Vec3 pos = VSGameUtilsKt.toWorldCoordinates(ship, Vec3.atCenterOf(blockPos));
             list.add(String.format(
                     Locale.ROOT,
                     "Targeted World Position: %.3f / %.3f / %.3f",

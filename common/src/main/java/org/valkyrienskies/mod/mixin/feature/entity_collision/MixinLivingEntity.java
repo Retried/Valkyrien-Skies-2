@@ -32,11 +32,11 @@ public abstract class MixinLivingEntity extends Entity {
     )
     private void preAiStep(CallbackInfo ci) {
         // fake lerp movement gaming
-        if (this.level() != null && this.level().isClientSide() && !firstTick) {
+        if (this.level != null && this.level.isClientSide() && !firstTick) {
             if (this.isControlledByLocalInstance() || (((Entity) this instanceof Player player) && player.isLocalPlayer())) return;
             EntityDraggingInformation dragInfo = ((IEntityDraggingInformationProvider) this).getDraggingInformation();
             if (dragInfo != null && dragInfo.getLastShipStoodOn() != null) {
-                final Ship ship = VSGameUtilsKt.getShipObjectWorld(level()).getAllShips().getById(dragInfo.getLastShipStoodOn());
+                final Ship ship = VSGameUtilsKt.getShipObjectWorld(level).getAllShips().getById(dragInfo.getLastShipStoodOn());
                 if (ship != null) {
                     EntityLerper.INSTANCE.lerpStep(dragInfo, ship, (LivingEntity) (Object) this);
                     EntityLerper.INSTANCE.lerpHeadStep(dragInfo, ship, (LivingEntity) (Object) this);

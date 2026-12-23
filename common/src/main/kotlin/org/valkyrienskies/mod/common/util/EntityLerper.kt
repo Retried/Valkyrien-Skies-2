@@ -52,8 +52,8 @@ object EntityLerper {
                 //return
             }
 
-            val lerpship = entity.level().getLoadedShipManagingPos(dragInfo.lerpPositionOnShip!!)
-            val posship = entity.level().getLoadedShipManagingPos(dragInfo.relativePositionOnShip!!)
+            val lerpship = entity.level.getLoadedShipManagingPos(dragInfo.lerpPositionOnShip!!)
+            val posship = entity.level.getLoadedShipManagingPos(dragInfo.relativePositionOnShip!!)
             if (dragInfo.lerpPositionOnShip != null && lerpship != null && lerpship.id != ship.id) {
                 //transform it to the new ship
                 val worldPos = lerpship.transform.shipToWorld.transformPosition(Vector3d(dragInfo.lerpPositionOnShip), Vector3d())
@@ -80,7 +80,7 @@ object EntityLerper {
             val newY: Double = currentY + (lerpY - currentY) / dragInfo.lerpSteps
             val newZ: Double = currentZ + (lerpZ - currentZ) / dragInfo.lerpSteps
 
-            val newPos = entity.level().toWorldCoordinates(newX, newY, newZ, Vector3d())
+            val newPos = entity.level.toWorldCoordinates(newX, newY, newZ, Vector3d())
 
             val currentYawWorld = yawToWorld(ship, currentYaw)
             val lerpYawWorld = yawToWorld(ship, lerpYaw)

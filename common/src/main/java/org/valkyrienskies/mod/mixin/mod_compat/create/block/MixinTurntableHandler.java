@@ -29,7 +29,7 @@ public class MixinTurntableHandler {
     private static void wrapRenderTick(CallbackInfo ci, @Share("ship") final LocalRef<Ship> shipOn) {
         final Player player = Minecraft.getInstance().player;
         if (player != null) {
-            shipOn.set(VSGameUtilsKt.getShipManagingPos(player.level(), player.getOnPos()));
+            shipOn.set(VSGameUtilsKt.getShipManagingPos(player.level, player.getOnPos()));
         }
     }
 

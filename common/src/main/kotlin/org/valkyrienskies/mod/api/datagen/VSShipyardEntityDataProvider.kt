@@ -3,18 +3,17 @@ package org.valkyrienskies.mod.api.datagen
 import com.google.gson.JsonObject
 import net.minecraft.data.CachedOutput
 import net.minecraft.data.DataProvider
-import net.minecraft.data.PackOutput
+import net.minecraft.data.DataGenerator
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.entity.EntityType
 import java.nio.file.Path
-import java.util.concurrent.CompletableFuture
 
 /**
  * Extend this class and implement {@link VSShipyardEntityDataProvider#registerEntities}.
  * Register an instance of the class with your platform's data generator.
  */
-abstract class VSShipyardEntityDataProvider(val output: PackOutput, val modId: String) : DataProvider {
-    private val entries: HashMap<ResourceLocation, CompletableFuture<*>> = HashMap()
+abstract class VSShipyardEntityDataProvider(val output: DataGenerator, val modId: String) : DataProvider {
+    private val entries: HashMap<ResourceLocation, Path> = HashMap()
 
     /**
      * Implement this method and then use {@link VSShipyardEntityDataProvider#addEntity} method.
@@ -31,21 +30,11 @@ abstract class VSShipyardEntityDataProvider(val output: PackOutput, val modId: S
     ) {
         if (entries.contains(id))
             throw RuntimeException("Duplicate Block Into Entries for $id")
-        val path: Path = output.outputFolder
+        entries[id] = output.outputFolder
             .resolve("data")
             .resolve(id.namespace)
             .resolve("vs_entities")
             .resolve(id.path + ".json")
-
-        entries[id] = (CompletableFuture.supplyAsync {
-            try {
-                val json = JsonObject()
-                json.addProperty("handler", "valkyrienskies:shipyard")
-                return@supplyAsync DataProvider.saveStable(CachedOutput.NO_CACHE, json, path)
-            } catch (e: java.lang.Exception) {
-                throw java.lang.RuntimeException("Failed to save $path", e)
-            }
-        }.join())
     }
 
     /**
@@ -59,9 +48,17 @@ abstract class VSShipyardEntityDataProvider(val output: PackOutput, val modId: S
         addEntity(type.builtInRegistryHolder().key().location())
     }
 
-    override fun run(cachedOutput: CachedOutput): CompletableFuture<*> {
+    override fun run(cachedOutput: CachedOutput) {
         registerEntries()
-        return CompletableFuture.allOf(*entries.values.toTypedArray())
+        entries.values.forEach { path ->
+            val json = JsonObject()
+            json.addProperty("handler", "valkyrienskies:shipyard")
+            try {
+                DataProvider.saveStable(cachedOutput, json, path)
+            } catch (e: Exception) {
+                throw RuntimeException("Failed to save $path", e)
+            }
+        }
     }
 
     override fun getName(): String {

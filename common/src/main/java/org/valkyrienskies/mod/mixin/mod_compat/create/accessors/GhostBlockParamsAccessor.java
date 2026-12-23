@@ -1,6 +1,6 @@
 package org.valkyrienskies.mod.mixin.mod_compat.create.accessors;
 
-import net.createmod.catnip.ghostblock.GhostBlockParams;
+import com.simibubi.create.foundation.utility.ghost.GhostBlockParams;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;

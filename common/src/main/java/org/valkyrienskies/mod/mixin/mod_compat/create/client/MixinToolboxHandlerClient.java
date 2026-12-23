@@ -19,7 +19,7 @@ public class MixinToolboxHandlerClient {
     private static double adjustToolboxPos(Vec3 playerPos, BlockPos toolboxPos, Operation<Double> original) {
         // We cannot transform toolbox position to world because the original method accepts a Vec3 and a BlockPos.
         return original.call(
-            CompatUtil.INSTANCE.toSameSpaceAs(Minecraft.getInstance().player.level(), playerPos, toolboxPos),
+            CompatUtil.INSTANCE.toSameSpaceAs(Minecraft.getInstance().player.level, playerPos, toolboxPos),
             toolboxPos
         );
     }

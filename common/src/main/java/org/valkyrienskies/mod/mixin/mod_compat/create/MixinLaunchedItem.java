@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.mixin.mod_compat.create;
 
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -43,7 +44,7 @@ public class MixinLaunchedItem {
         Ship targetShip = VSGameUtilsKt.getLoadedShipManagingPos(world, launchedItem.target);
         Ship thisShip = VSGameUtilsKt.getLoadedShipManagingPos(world, this.valkyrienskies$startPos);
 
-        Vector3d newPos = VectorConversionsMCKt.toJOML(launchedItem.target.getCenter());
+        Vector3d newPos = VectorConversionsMCKt.toJOML(Vec3.atCenterOf(launchedItem.target));
 
         // If we're on the same ship as where we're placing, don't change behaviour
         if (targetShip == thisShip) {
@@ -61,7 +62,7 @@ public class MixinLaunchedItem {
         }
 
         // Estimate a world (or our ship) blockpos, just for basic distance checks
-        BlockPos estimatePos = BlockPos.containing(VectorConversionsMCKt.toMinecraft(newPos));
+        BlockPos estimatePos = new BlockPos(VectorConversionsMCKt.toMinecraft(newPos));
 
         // If our distance to the transformed postion is less than the default distance
         // (which it will be if the default went to the shipyard or back)

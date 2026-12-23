@@ -29,6 +29,6 @@ public abstract class MixinPlayer extends LivingEntity {
         )
     )
     private AABB transformBoundingBoxToWorld(final AABB aabb) {
-        return VSGameUtilsKt.transformAabbToWorld(this.level(), aabb);
+        return VSGameUtilsKt.transformAabbToWorld(this.level, aabb);
     }
 }

@@ -2,7 +2,6 @@ package org.valkyrienskies.mod.mixin.feature.entity_collision;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -173,7 +172,7 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
         for (final Ship ship : intersectingShips) {
             final Vector3dc blockPosInLocal =
                 ship.getTransform().getWorldToShip().transformPosition(blockPosInGlobal, new Vector3d());
-            final BlockPos blockPos = BlockPos.containing(
+            final BlockPos blockPos = new BlockPos(
                 blockPosInLocal.x(), blockPosInLocal.y(), blockPosInLocal.z()
             );
             final BlockState blockState = level.getBlockState(blockPos);
@@ -184,7 +183,7 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
                 final Vector3dc blockPosInLocal2 = ship.getTransform().getWorldToShip()
                     .transformPosition(
                         new Vector3d(blockPosInGlobal.x(), blockPosInGlobal.y() - 1.0, blockPosInGlobal.z()));
-                final BlockPos blockPos2 = BlockPos.containing(blockPosInLocal2.x(), blockPosInLocal2.y(), blockPosInLocal2.z());
+                final BlockPos blockPos2 = new BlockPos(blockPosInLocal2.x(), blockPosInLocal2.y(), blockPosInLocal2.z());
                 final BlockState blockState2 = level.getBlockState(blockPos2);
                 if (!blockState2.isAir()) {
                     return blockPos2;
@@ -223,12 +222,6 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
         if (blockPosStandingOnFromShip != null) {
             cir.setReturnValue(blockPosStandingOnFromShip);
         }
-    }
-
-    @WrapOperation(method = "spawnSprintParticle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;blockPosition()Lnet/minecraft/core/BlockPos;"))
-    private BlockPos skipBlockPosition(final Entity entity, final Operation<BlockPos> original, @Local final BlockPos posOn) {
-        if (VSGameUtilsKt.isBlockInShipyard(level, posOn)) return posOn;
-        return original.call(entity);
     }
 
     /**

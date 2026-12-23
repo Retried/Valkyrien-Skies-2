@@ -31,7 +31,7 @@ class MinecraftPlayer(playerObject: Player) : VsiPlayer {
         get() = vsCore.hooks.isPhysicalClient || player.hasPermissions(4)
 
     override val dimension: DimensionId
-        get() = player.level().dimensionId
+        get() = player.level.dimensionId
 
     override val forceWatchingShips = HashSet<ShipId>()
 

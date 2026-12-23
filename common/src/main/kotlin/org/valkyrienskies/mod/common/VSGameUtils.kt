@@ -159,7 +159,7 @@ fun Entity.squaredDistanceToInclShips(x: Double, y: Double, z: Double): Double {
     val pos = if (getShipMountedTo(this) != null) getShipMountedToData(
         this, null
     )!!.mountPosInShip.toMinecraft() else this.serversidePosition()
-    return level().squaredDistanceBetweenInclShips(x, y, z, pos.x, pos.y, pos.z)
+    return level.squaredDistanceBetweenInclShips(x, y, z, pos.x, pos.y, pos.z)
 }
 
 /**
@@ -419,7 +419,7 @@ fun ClientLevel?.transformRenderAABBToWorld(pos: Position, aabb: AABB): AABB {
     return aabb
 }
 
-fun Entity?.getShipManaging(): Ship? = this?.let { this.level().getShipManagingPos(this.position()) }
+fun Entity?.getShipManaging(): Ship? = this?.let { this.level.getShipManagingPos(this.position()) }
 
 // Level
 fun Level?.getShipManagingPos(chunkX: Int, chunkZ: Int) =
@@ -559,7 +559,7 @@ fun getShipMountedToData(passenger: Entity, partialTicks: Float? = null): ShipMo
         return vehicle.provideShipMountedToData(passenger, partialTicks)
     }
     val shipObjectEntityMountedTo =
-        passenger.level().getLoadedShipManagingPos(vehicle.position().toJOML()) ?: return null
+        passenger.level.getLoadedShipManagingPos(vehicle.position().toJOML()) ?: return null
     val mountedPosInShip: Vector3dc = vehicle.getPosition(partialTicks ?: 0.0f)
         .add(0.0, vehicle.passengersRidingOffset + passenger.myRidingOffset, 0.0).toJOML()
 

@@ -15,6 +15,6 @@ import org.valkyrienskies.mod.common.VSGameUtilsKt;
 public class MixinMoveToTargetSink {
     @WrapOperation(method = "reachedTarget", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;distManhattan(Lnet/minecraft/core/Vec3i;)I"))
     private int onDistManhattan(BlockPos instance, Vec3i vec3i, Operation<Integer> original, @Local(argsOnly = true) Mob mob) {
-        return original.call(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(mob.level(), instance)), vec3i);
+        return original.call(new BlockPos(VSGameUtilsKt.toWorldCoordinates(mob.level, instance)), vec3i);
     }
 }

@@ -7,13 +7,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.IntFunction;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.server.level.FullChunkStatus;
-import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -32,7 +32,17 @@ import org.valkyrienskies.mod.common.VS2ChunkAllocator;
  * MixinChunkStatus, so no actual neighbor data is needed.
  */
 @Mixin(ChunkMap.class)
-public class MixinChunkMapShipyard {
+public abstract class MixinChunkMapShipyard {
+
+    /**
+     * The ticket level at which a chunk is fully loaded, but does not tick
+     */
+    @Unique
+    private static final int VS$FULL_CHUNK_LEVEL = 33;
+
+    @Shadow
+    @Nullable
+    protected abstract ChunkHolder getUpdatingChunkIfPresent(long chunkPos);
 
     @Inject(
         method = "getChunkRangeFuture",
@@ -40,13 +50,15 @@ public class MixinChunkMapShipyard {
         cancellable = true
     )
     private void vs$skipNeighborsForShipyard(
-        ChunkHolder centerHolder, int range, IntFunction<ChunkStatus> statusByRange,
+        ChunkPos center, int range, IntFunction<ChunkStatus> statusByRange,
         CallbackInfoReturnable<CompletableFuture<Either<List<ChunkAccess>, ChunkHolder.ChunkLoadingFailure>>> cir
     ) {
         if (range <= 0) return; // No neighbors needed anyway
 
-        ChunkPos center = centerHolder.getPos();
         if (!VS2ChunkAllocator.INSTANCE.isChunkInShipyardCompanion(center.x, center.z)) return;
+
+        final ChunkHolder centerHolder = getUpdatingChunkIfPresent(center.toLong());
+        if (centerHolder == null) return; // Vanilla reports it as unloaded
 
         // For shipyard chunks, skip neighbor gathering entirely.
         // Request only the center chunk at the status required for distance 0.
@@ -82,7 +94,7 @@ public class MixinChunkMapShipyard {
     ) {
         // Only intercept when no existing holder and level is propagated (> FULL = 33)
         if (holder != null) return;
-        if (newLevel <= ChunkLevel.byStatus(FullChunkStatus.FULL)) return;
+        if (newLevel <= VS$FULL_CHUNK_LEVEL) return;
 
         int x = ChunkPos.getX(chunkPos);
         int z = ChunkPos.getZ(chunkPos);

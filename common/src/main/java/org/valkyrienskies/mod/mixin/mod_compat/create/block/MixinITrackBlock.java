@@ -2,8 +2,8 @@ package org.valkyrienskies.mod.mixin.mod_compat.create.block;
 
 import com.simibubi.create.content.trains.track.ITrackBlock;
 import java.util.List;
-import net.createmod.catnip.data.Iterate;
-import net.createmod.catnip.data.Pair;
+import com.simibubi.create.foundation.utility.Iterate;
+import com.simibubi.create.foundation.utility.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.world.level.BlockGetter;
@@ -28,7 +28,7 @@ public interface MixinITrackBlock {
      * @author Bunting_chj
      * @reason to adjust the look vector of player to the ship
      */
-    @Overwrite
+    @Overwrite(remap = false)
     default Pair<Vec3, AxisDirection> getNearestTrackAxis(BlockGetter world, BlockPos pos, BlockState state,
         Vec3 lookVec) {
         final Ship ship = VSGameUtilsKt.getShipManagingPos((Level) world, pos);

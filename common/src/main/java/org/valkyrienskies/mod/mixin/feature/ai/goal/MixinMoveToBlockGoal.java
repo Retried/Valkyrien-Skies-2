@@ -20,6 +20,6 @@ public class MixinMoveToBlockGoal {
 
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;closerToCenterThan(Lnet/minecraft/core/Position;D)Z"))
     private boolean onCloserToCenterThan(BlockPos instance, Position position, double v, Operation<Boolean> original) {
-        return original.call(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(this.mob.level(), instance)), position, v);
+        return original.call(new BlockPos(VSGameUtilsKt.toWorldCoordinates(this.mob.level, instance)), position, v);
     }
 }

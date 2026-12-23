@@ -35,13 +35,13 @@ open class ShipMountingEntity(type: EntityType<ShipMountingEntity>, level: Level
 
     override fun tick() {
         super.tick()
-        if (!level().isClientSide && passengers.isEmpty()) {
+        if (!level.isClientSide && passengers.isEmpty()) {
             // Kill this entity if nothing is riding it
             kill()
             return
         }
 
-        if (level().getLoadedShipManagingPos(blockPosition()) != null)
+        if (level.getLoadedShipManagingPos(blockPosition()) != null)
             sendDrivingPacket()
     }
 
@@ -49,7 +49,7 @@ open class ShipMountingEntity(type: EntityType<ShipMountingEntity>, level: Level
     // TODO: Make a full fix eventually
     /*
     override fun positionRider(entity: Entity) {
-        if (level().isBlockInShipyard(position()) && level().getShipManagingPos(position()) == null) {
+        if (level.isBlockInShipyard(position()) && level.getShipManagingPos(position()) == null) {
             // Stop rider positioning if we can't find the ship
             entity.removeVehicle()
             return
@@ -62,7 +62,7 @@ open class ShipMountingEntity(type: EntityType<ShipMountingEntity>, level: Level
     // This is a partial fix for mounting ships that have been deleted
     // TODO: Make a full fix eventually
     override fun getDismountLocationForPassenger(livingEntity: LivingEntity): Vec3 {
-        if (level().isBlockInShipyard(position()) && level().getShipManagingPos(position()) == null) {
+        if (level.isBlockInShipyard(position()) && level.getShipManagingPos(position()) == null) {
             // Don't teleport to the ship if we can't find the ship
             return livingEntity.position()
         }
@@ -76,14 +76,14 @@ open class ShipMountingEntity(type: EntityType<ShipMountingEntity>, level: Level
     override fun defineSynchedData() {}
 
     override fun remove(removalReason: RemovalReason) {
-        if (this.isController && !level().isClientSide)
-            (level().getLoadedShipManagingPos(blockPosition()) as LoadedServerShip?)
+        if (this.isController && !level.isClientSide)
+            (level.getLoadedShipManagingPos(blockPosition()) as LoadedServerShip?)
                 ?.setAttachment<SeatedControllingPlayer>(null)
         super.remove(removalReason)
     }
 
     private fun sendDrivingPacket() {
-        if (!level().isClientSide) return
+        if (!level.isClientSide) return
         // todo: custom keybinds for going up down and all around but for now lets just use the mc defaults
         val opts = Minecraft.getInstance().options
         val forward = opts.keyUp.isDown

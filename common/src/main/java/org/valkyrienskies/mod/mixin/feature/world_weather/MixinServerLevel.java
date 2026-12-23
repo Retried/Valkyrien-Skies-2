@@ -10,7 +10,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.level.biome.Biome.Precipitation;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.Heightmap.Types;
@@ -42,7 +41,7 @@ public abstract class MixinServerLevel {
         @Local(argsOnly = true) LevelChunk chunk
     ) {
         original.call(bolt, pos);
-        Ship ship = VSGameUtilsKt.getShipManagingPos(bolt.level(), chunk.getPos());
+        Ship ship = VSGameUtilsKt.getShipManagingPos(bolt.level, chunk.getPos());
         if (ship != null) {
             ((IEntityDraggingInformationProvider) (Object) bolt).vs$dragImmediately(ship);
         }
@@ -60,7 +59,7 @@ public abstract class MixinServerLevel {
         Ship ship = VSGameUtilsKt.getShipManagingPos(level, chunk.getPos());
         shipRef.set(ship);
         if (ship != null) {
-            BlockPos worldPos = BlockPos.containing(CompatUtil.INSTANCE.toSameSpaceAs(level, result.getCenter(), (Ship)null, ship));
+            BlockPos worldPos = new BlockPos(CompatUtil.INSTANCE.toSameSpaceAs(level, Vec3.atCenterOf(result), (Ship)null, ship));
             BlockPos worldHeight = original.call(level, types, worldPos);
             if (worldHeight.getY() > worldPos.getY()) { // the ship block is occluded by a world block above it
                 // Return an invalid BlockPos for which no snowfall and freezing will ever occur.
@@ -72,12 +71,12 @@ public abstract class MixinServerLevel {
 
     @WrapOperation(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getBiome(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;"))
     private Holder<Biome> useBiomeAtWorldPos(ServerLevel level, BlockPos pos, Operation<Holder<Biome>> original, @Share("ship") LocalRef<Ship> shipRef) {
-        return original.call(level, BlockPos.containing(CompatUtil.INSTANCE.toSameSpaceAs(level, pos.getCenter(), (Ship)null, shipRef.get())));
+        return original.call(level, new BlockPos(CompatUtil.INSTANCE.toSameSpaceAs(level, Vec3.atCenterOf(pos), (Ship)null, shipRef.get())));
     }
 
-    @WrapOperation(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
-    private Precipitation usePrecipitationAtWorldPos(Biome instance, BlockPos pos, Operation<Precipitation> original, @Share("ship") LocalRef<Ship> shipRef) {
+    @WrapOperation(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;coldEnoughToSnow(Lnet/minecraft/core/BlockPos;)Z"))
+    private boolean useTemperatureAtWorldPos(Biome instance, BlockPos pos, Operation<Boolean> original, @Share("ship") LocalRef<Ship> shipRef) {
         ServerLevel level = ServerLevel.class.cast(this);
-        return original.call(instance, BlockPos.containing(CompatUtil.INSTANCE.toSameSpaceAs(level, pos.getCenter(), (Ship)null, shipRef.get())));
+        return original.call(instance, new BlockPos(CompatUtil.INSTANCE.toSameSpaceAs(level, Vec3.atCenterOf(pos), (Ship)null, shipRef.get())));
     }
 }

@@ -83,7 +83,7 @@ public abstract class MixinRedstoneContactBlock extends WrenchableDirectionalBlo
             return false;
         }
         final Direction targetDir = blockState.getValue(FACING);
-        final Vector3d[] checkPoints = makeCheckPoints(targetPos.relative(targetDir).getCenter(), targetDir);
+        final Vector3d[] checkPoints = makeCheckPoints(Vec3.atCenterOf(targetPos.relative(targetDir)), targetDir);
         if (targetShip != null) {
             final Matrix4dc shipMat = targetShip.getShipToWorld();
             for (final Vector3d checkPoint : checkPoints) {
@@ -97,7 +97,7 @@ public abstract class MixinRedstoneContactBlock extends WrenchableDirectionalBlo
             }
         }
         for (final Vector3d checkPoint : checkPoints) {
-            if (selfPos.equals(BlockPos.containing(checkPoint.x, checkPoint.y, checkPoint.z))) {
+            if (selfPos.equals(new BlockPos(checkPoint.x, checkPoint.y, checkPoint.z))) {
                 return true;
             }
         }
@@ -133,7 +133,7 @@ public abstract class MixinRedstoneContactBlock extends WrenchableDirectionalBlo
             // PEER CONTACT'S POSITION
             return;
         }
-        final Vec3 point = detectPos.getCenter();
+        final Vec3 point = Vec3.atCenterOf(detectPos);
         final Vector3d[] checkPoints = makeCheckPoints(point, direction);
         final Ship ship = VSGameUtilsKt.getShipManagingPos(level, pos);
         if (ship != null) {
@@ -150,7 +150,7 @@ public abstract class MixinRedstoneContactBlock extends WrenchableDirectionalBlo
         boolean found = false;
 
         for (final Vector3d checkPoint : checkPoints) {
-            foundBlock = BlockPos.containing(checkPoint.x, checkPoint.y, checkPoint.z);
+            foundBlock = new BlockPos(checkPoint.x, checkPoint.y, checkPoint.z);
             if (hasContact(world, pos, direction, ship, foundBlock, null)) {
                 found = true;
                 break;
@@ -158,20 +158,20 @@ public abstract class MixinRedstoneContactBlock extends WrenchableDirectionalBlo
             final Vec3 checkPos = new Vec3(checkPoint.x, checkPoint.y, checkPoint.z);
             for (final AbstractContraptionEntity contraption : world.getEntitiesOfClass(AbstractContraptionEntity.class, searchAABB)) {
                 final Vec3 localPos = contraption.toLocalVector(checkPos, 1);
-                final StructureBlockInfo info = contraption.getContraption().getBlocks().get(BlockPos.containing(localPos));
+                final StructureBlockInfo info = contraption.getContraption().getBlocks().get(new BlockPos(localPos));
                 if (info == null) {
                     continue;
                 }
-                if (!isContact(info.state())) {
+                if (!isContact(info.state)) {
                     continue;
                 }
-                final Direction dir = info.state().getValue(FACING);
+                final Direction dir = info.state.getValue(FACING);
                 final Vec3 checkVec = contraption.toGlobalVector(localPos.relative(dir, 0.65), 1);
                 final Vector3d checkP = new Vector3d(checkVec.x, checkVec.y, checkVec.z);
                 if (ship != null) {
                     ship.getWorldToShip().transformPosition(checkP);
                 }
-                if (pos.equals(BlockPos.containing(checkP.x, checkP.y, checkP.z))) {
+                if (pos.equals(new BlockPos(checkP.x, checkP.y, checkP.z))) {
                     foundBlock = null;
                     found = true;
                     break;
@@ -187,7 +187,7 @@ public abstract class MixinRedstoneContactBlock extends WrenchableDirectionalBlo
                 for (final Vector3d checkPoint : checkPoints) {
                     targetShip.getWorldToShip().transformPosition(checkPoint, foundPos);
                     if (targetShip != ship) {
-                        foundBlock = BlockPos.containing(foundPos.x, foundPos.y, foundPos.z);
+                        foundBlock = new BlockPos(foundPos.x, foundPos.y, foundPos.z);
                         if (hasContact(world, pos, direction, ship, foundBlock, targetShip)) {
                             found = true;
                             break;
@@ -199,14 +199,14 @@ public abstract class MixinRedstoneContactBlock extends WrenchableDirectionalBlo
                     );
                     for (final AbstractContraptionEntity contraption : world.getEntitiesOfClass(AbstractContraptionEntity.class, searchAABB2)) {
                         final Vec3 localPos = contraption.toLocalVector(checkPos, 1);
-                        final StructureBlockInfo info = contraption.getContraption().getBlocks().get(BlockPos.containing(localPos));
+                        final StructureBlockInfo info = contraption.getContraption().getBlocks().get(new BlockPos(localPos));
                         if (info == null) {
                             continue;
                         }
-                        if (!isContact(info.state())) {
+                        if (!isContact(info.state)) {
                             continue;
                         }
-                        final Direction dir = info.state().getValue(FACING);
+                        final Direction dir = info.state.getValue(FACING);
                         final Vec3 checkVec = contraption.toGlobalVector(localPos.relative(dir, 0.65), 1);
                         final Vector3d checkP = new Vector3d(checkVec.x, checkVec.y, checkVec.z);
                         if (targetShip != ship) {
@@ -215,7 +215,7 @@ public abstract class MixinRedstoneContactBlock extends WrenchableDirectionalBlo
                                 ship.getWorldToShip().transformPosition(checkP);
                             }
                         }
-                        if (pos.equals(BlockPos.containing(checkP.x, checkP.y, checkP.z))) {
+                        if (pos.equals(new BlockPos(checkP.x, checkP.y, checkP.z))) {
                             foundBlock = null;
                             found = true;
                             break;

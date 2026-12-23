@@ -3,7 +3,7 @@ package org.valkyrienskies.mod.mixin.mod_compat.create.entity;
 import static org.valkyrienskies.mod.common.util.VectorConversionsMCKt.toJOML;
 import static org.valkyrienskies.mod.common.util.VectorConversionsMCKt.toMinecraft;
 
-import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
+import com.simibubi.create.content.contraptions.behaviour.MovementBehaviour;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.contraptions.OrientedContraptionEntity;
@@ -11,7 +11,7 @@ import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.contraptions.actors.harvester.HarvesterMovementBehaviour;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.kinetics.base.BlockBreakingMovementBehaviour;
-import net.createmod.catnip.math.VecHelper;
+import com.simibubi.create.foundation.utility.VecHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +33,7 @@ import org.joml.Matrix4dc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 import org.spongepowered.asm.mixin.Final;
+import com.simibubi.create.AllMovementBehaviours;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -94,7 +95,7 @@ public abstract class MixinAbstractContraptionEntity extends Entity implements M
     @Nullable
     @Override
     public ShipMountedToData provideShipMountedToData(@NotNull final Entity passenger, @Nullable final Float partialTicks) {
-        final LoadedShip shipObjectEntityMountedTo = VSGameUtilsKt.getLoadedShipManagingPos(passenger.level(), toJOML(this.position()));
+        final LoadedShip shipObjectEntityMountedTo = VSGameUtilsKt.getLoadedShipManagingPos(passenger.level, toJOML(this.position()));
         if (shipObjectEntityMountedTo == null) return null;
 
         Vec3 transformedPos = this.getPassengerPosition(passenger, partialTicks == null ? 1 : partialTicks);
@@ -165,7 +166,7 @@ public abstract class MixinAbstractContraptionEntity extends Entity implements M
             final Ship ship = VSGameUtilsKt.getShipManagingPos(context.world, pos);
             if (ship != null) {
                 final Vector3dc actorPosInWorld = ship.getTransform().getShipToWorld().transformPosition(toJOML(actorPosition));
-                return BlockPos.containing(actorPosInWorld.x(), actorPosInWorld.y(), actorPosInWorld.z());
+                return new BlockPos(actorPosInWorld.x(), actorPosInWorld.y(), actorPosInWorld.z());
             }
         }
         return pos;
@@ -199,22 +200,22 @@ public abstract class MixinAbstractContraptionEntity extends Entity implements M
 
         final boolean stalledPreviously = contraption.stalled;
 
-        if (!level().isClientSide)
+        if (!level.isClientSide)
             contraption.stalled = vs$forceStall;
 
         skipActorStop = true;
         for (final MutablePair<StructureBlockInfo, MovementContext> pair : contraption.getActors()) {
             final MovementContext context = pair.right;
             final StructureBlockInfo blockInfo = pair.left;
-            final MovementBehaviour actor = MovementBehaviour.REGISTRY.get(blockInfo.state());
+            final MovementBehaviour actor = AllMovementBehaviours.getBehaviour(blockInfo.state);
 
             if (actor == null)
                 continue;
 
             final Vec3 oldMotion = context.motion;
-            final Vec3 actorPosition = toGlobalVector(VecHelper.getCenterOf(blockInfo.pos())
+            final Vec3 actorPosition = toGlobalVector(VecHelper.getCenterOf(blockInfo.pos)
                 .add(actor.getActiveAreaOffset(context)), 1);
-            final BlockPos gridPosition = vs$getTargetPos(actor, context, BlockPos.containing(actorPosition), actorPosition); // BlockPos.containing(actorPosition);
+            final BlockPos gridPosition = vs$getTargetPos(actor, context, new BlockPos(actorPosition), actorPosition); // new BlockPos(actorPosition);
             final boolean newPosVisited =
                 !context.stall && shouldActorTrigger(context, blockInfo, actor, actorPosition, gridPosition);
 
@@ -239,7 +240,7 @@ public abstract class MixinAbstractContraptionEntity extends Entity implements M
             contraption.stalled |= context.stall;
         }
         if (!isAlive()) {
-            contraption.stop(level());
+            contraption.stop(level);
             return;
         }
         skipActorStop = false;
@@ -255,7 +256,7 @@ public abstract class MixinAbstractContraptionEntity extends Entity implements M
             }
         }
 
-        if (!level().isClientSide) {
+        if (!level.isClientSide) {
             if (!stalledPreviously && contraption.stalled)
                 onContraptionStalled();
             entityData.set(STALLED, contraption.stalled);
@@ -274,8 +275,8 @@ public abstract class MixinAbstractContraptionEntity extends Entity implements M
     //Region start - Contraption Entity Collision
     @Inject(method = "getContactPointMotion", at = @At("HEAD"))
     private void modGetContactPointMotion(Vec3 globalContactPoint, CallbackInfoReturnable<Vec3> cir) {
-        if (VSGameUtilsKt.isBlockInShipyard(level(), getAnchorVec().x, getAnchorVec().y, getAnchorVec().z) != VSGameUtilsKt.isBlockInShipyard(level(), getPrevAnchorVec().x, getPrevAnchorVec().y, getPrevAnchorVec().z)) {
-            Ship ship = VSGameUtilsKt.getShipManagingPos(level(), getAnchorVec());
+        if (VSGameUtilsKt.isBlockInShipyard(level, getAnchorVec().x, getAnchorVec().y, getAnchorVec().z) != VSGameUtilsKt.isBlockInShipyard(level, getPrevAnchorVec().x, getPrevAnchorVec().y, getPrevAnchorVec().z)) {
+            Ship ship = VSGameUtilsKt.getShipManagingPos(level, getAnchorVec());
             if (ship != null) {
                 Vec3 result = toMinecraft(ship.getWorldToShip().transformPosition(toJOML(getPrevPositionVec())));
                 xo = result.x;
@@ -299,7 +300,7 @@ public abstract class MixinAbstractContraptionEntity extends Entity implements M
     @Inject(method = "tick", at = @At("HEAD"))
     private void postTick(final CallbackInfo ci) {
         final AbstractContraptionEntity thisAsAbstractContraptionEntity = AbstractContraptionEntity.class.cast(this);
-        final Level level = thisAsAbstractContraptionEntity.level();
+        final Level level = thisAsAbstractContraptionEntity.level;
         if (wingGroupId != -1 && level instanceof final ServerLevel serverLevel) {
             final LoadedServerShip ship = VSGameUtilsKt.getLoadedShipManagingPos(serverLevel,
                 VectorConversionsMCKt.toJOML(thisAsAbstractContraptionEntity.position()));

@@ -28,14 +28,14 @@ public class MixinMoveControl {
     )
     private VoxelShape vs$insertShipCollisions(BlockState instance, BlockGetter blockGetter, BlockPos blockPos,
         Operation<VoxelShape> original) {
-        VoxelShape originalShape = original.call(instance, this.mob.level(), blockPos);
+        VoxelShape originalShape = original.call(instance, this.mob.level, blockPos);
         if (originalShape.isEmpty()) {
-            Iterable<Vector3d> alternates = ValkyrienSkies.positionToNearbyShips(this.mob.level(), blockPos.getX(), blockPos.getY(), blockPos.getZ());
+            Iterable<Vector3d> alternates = ValkyrienSkies.positionToNearbyShips(this.mob.level, blockPos.getX(), blockPos.getY(), blockPos.getZ());
             for (Vector3d alternate : alternates) {
-                BlockPos alternatePos = BlockPos.containing(ValkyrienSkies.toMinecraft(alternate));
-                BlockState alternateState = this.mob.level().getBlockState(alternatePos);
+                BlockPos alternatePos = new BlockPos(ValkyrienSkies.toMinecraft(alternate));
+                BlockState alternateState = this.mob.level.getBlockState(alternatePos);
                 if (!alternateState.isAir()) {
-                    VoxelShape alternateShape = alternateState.getCollisionShape(this.mob.level(), alternatePos);
+                    VoxelShape alternateShape = alternateState.getCollisionShape(this.mob.level, alternatePos);
                     if (!alternateShape.isEmpty()) {
                         return alternateShape;
                     }

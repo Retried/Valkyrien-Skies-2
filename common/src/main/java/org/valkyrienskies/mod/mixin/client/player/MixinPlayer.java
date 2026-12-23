@@ -34,7 +34,7 @@ public abstract class MixinPlayer extends LivingEntity {
         method = "aiStep"
     )
     private AABB redirectEntityGetBoundingBox(final Entity entity, final Operation<AABB> getBoundingBox) {
-        return VSGameUtilsKt.transformAabbToWorld(entity.level(), getBoundingBox.call(entity));
+        return VSGameUtilsKt.transformAabbToWorld(entity.level, getBoundingBox.call(entity));
     }
 
     @WrapOperation(
@@ -45,7 +45,7 @@ public abstract class MixinPlayer extends LivingEntity {
         method = "aiStep"
     )
     private AABB redirectPlayerGetBoundingBox(final Player entity, final Operation<AABB> getBoundingBox) {
-        return VSGameUtilsKt.transformAabbToWorld(entity.level(), getBoundingBox.call(entity));
+        return VSGameUtilsKt.transformAabbToWorld(entity.level, getBoundingBox.call(entity));
     }
 
     @WrapOperation(

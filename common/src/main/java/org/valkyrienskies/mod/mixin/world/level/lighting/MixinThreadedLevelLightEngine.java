@@ -1,8 +1,6 @@
 package org.valkyrienskies.mod.mixin.world.level.lighting;
 
-import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.world.level.ChunkPos;
 import org.spongepowered.asm.mixin.Final;
@@ -28,7 +26,7 @@ import java.util.function.IntSupplier;
 @Mixin(ThreadedLevelLightEngine.class)
 public abstract class MixinThreadedLevelLightEngine {
 
-    private static final int VS$FULL_CHUNK_LEVEL = ChunkLevel.byStatus(FullChunkStatus.FULL);
+    private static final int VS$FULL_CHUNK_LEVEL = 33;
 
     /**
      * Redirect the chunkMap.getChunkQueueLevel() call inside addTask(int,int,TaskType,Runnable)

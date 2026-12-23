@@ -26,7 +26,7 @@ public abstract class MixinPathfinderMob {
         if (shipThis != shipOther) {
             if (shipOther != null) {
                 // Sadly the restrictTo uses integer BlockPos, not a double value. Rounding to the closest block:
-                entityBlockPos = BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(shipOther, entity.position()).add(0.5, 0.5, 0.5));
+                entityBlockPos = new BlockPos(VSGameUtilsKt.toWorldCoordinates(shipOther, entity.position()).add(0.5, 0.5, 0.5));
             }
         }
         return entityBlockPos;
@@ -41,9 +41,9 @@ public abstract class MixinPathfinderMob {
     )
     float worldAwareDistanceTo(PathfinderMob instance, Entity entity) {
         return (float)
-                VSGameUtilsKt.toWorldCoordinates(instance.level(), instance.position())
+                VSGameUtilsKt.toWorldCoordinates(instance.level, instance.position())
                 .distanceTo(
-                VSGameUtilsKt.toWorldCoordinates(entity.level(), entity.position()));
+                VSGameUtilsKt.toWorldCoordinates(entity.level, entity.position()));
     }
 
     // BAD CODE
@@ -56,7 +56,7 @@ public abstract class MixinPathfinderMob {
             )
     )
     double worldAwareLeashX(Entity instance) {
-        return VSGameUtilsKt.toWorldCoordinates(instance.level(), instance.position()).x;
+        return VSGameUtilsKt.toWorldCoordinates(instance.level, instance.position()).x;
     }
 
     @Redirect(
@@ -68,7 +68,7 @@ public abstract class MixinPathfinderMob {
             )
     )
     double worldAwareLeashY(Entity instance) {
-        return VSGameUtilsKt.toWorldCoordinates(instance.level(), instance.position()).y;
+        return VSGameUtilsKt.toWorldCoordinates(instance.level, instance.position()).y;
     }
 
     @Redirect(
@@ -80,6 +80,6 @@ public abstract class MixinPathfinderMob {
             )
     )
     double worldAwareLeashZ(Entity instance) {
-        return VSGameUtilsKt.toWorldCoordinates(instance.level(), instance.position()).z;
+        return VSGameUtilsKt.toWorldCoordinates(instance.level, instance.position()).z;
     }
 }

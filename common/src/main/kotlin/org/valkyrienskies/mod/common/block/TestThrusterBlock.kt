@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common.block
 
+import net.minecraft.world.level.material.Material
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.server.level.ServerLevel
@@ -21,7 +22,7 @@ import org.valkyrienskies.mod.common.blockentity.TestHingeBlockEntity
 import org.valkyrienskies.mod.common.blockentity.TestThrusterBlockEntity
 import org.valkyrienskies.mod.common.getLoadedShipManagingPos
 
-object TestThrusterBlock : DirectionalBlock(Properties.of().strength(10.0f, 1200.0f).sound(SoundType.METAL)), EntityBlock {
+object TestThrusterBlock : DirectionalBlock(Properties.of(Material.STONE).strength(10.0f, 1200.0f).sound(SoundType.METAL)), EntityBlock {
 
     init {
         this.registerDefaultState(this.stateDefinition.any().setValue(BlockStateProperties.POWERED, false).setValue(FACING, Direction.NORTH))

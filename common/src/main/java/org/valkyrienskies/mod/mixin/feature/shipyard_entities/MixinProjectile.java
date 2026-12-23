@@ -2,7 +2,6 @@ package org.valkyrienskies.mod.mixin.feature.shipyard_entities;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -21,7 +20,7 @@ import org.valkyrienskies.mod.common.entity.handling.WorldEntityHandler;
 import org.valkyrienskies.mod.common.util.VectorConversionsMCKt;
 
 @Mixin(Projectile.class)
-public abstract class MixinProjectile extends Entity implements TraceableEntity {
+public abstract class MixinProjectile extends Entity {
 
     @Shadow
     protected abstract void updateRotation();
@@ -40,7 +39,7 @@ public abstract class MixinProjectile extends Entity implements TraceableEntity 
     )
     private void sendToShipyard(BlockHitResult blockHitResult, CallbackInfo ci) {
         Ship ship;
-        if ((ship = VSGameUtilsKt.getShipManagingPos(level(), blockHitResult.getBlockPos())) != null) {
+        if ((ship = VSGameUtilsKt.getShipManagingPos(level, blockHitResult.getBlockPos())) != null) {
             Vector3d hitLocation = ship.getWorldToShip().transformPosition(VectorConversionsMCKt.toJOML(blockHitResult.location));
             blockHitResult.location = VectorConversionsMCKt.toMinecraft(hitLocation);
             DefaultShipyardEntityHandler.INSTANCE.moveEntityFromWorldToShipyard(this, ship);
@@ -57,7 +56,7 @@ public abstract class MixinProjectile extends Entity implements TraceableEntity 
     private void returnFromShipyard(CallbackInfo ci) {
         final Ship ship;
         if((ship = VSGameUtilsKt.getShipManaging(this)) == null) return;
-        Iterable<VoxelShape> result = level().getBlockCollisions(this, this.getBoundingBox().inflate(0.1));
+        Iterable<VoxelShape> result = level.getBlockCollisions(this, this.getBoundingBox().inflate(0.1));
         if(!result.iterator().hasNext()) {
             WorldEntityHandler.INSTANCE.moveEntityFromShipyardToWorld(this, ship);
         }

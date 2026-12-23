@@ -31,10 +31,10 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
+import com.mojang.math.Matrix4f;
+import com.mojang.math.Vector3f;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
-import org.joml.Vector3f;
 import org.joml.primitives.AABBd;
 import org.joml.primitives.AABBdc;
 import org.spongepowered.asm.mixin.Final;
@@ -359,7 +359,7 @@ public abstract class MixinLevelRendererVanilla implements LevelRendererDuck, Le
     @WrapOperation(
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V"
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLcom/mojang/math/Matrix4f;)V"
         ),
         method = "renderLevel"
     )
@@ -480,7 +480,7 @@ public abstract class MixinLevelRendererVanilla implements LevelRendererDuck, Le
         });
 
         if (chunkOffsetUniform != null) {
-            chunkOffsetUniform.set(new Vector3f());
+            chunkOffsetUniform.set(Vector3f.ZERO);
         }
 
         shaderInstance.clear();

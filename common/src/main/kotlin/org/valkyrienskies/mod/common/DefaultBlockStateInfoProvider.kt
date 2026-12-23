@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common
 
+import org.valkyrienskies.mod.common.util.isSolid
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.LiquidBlock
 import net.minecraft.world.level.block.state.BlockState

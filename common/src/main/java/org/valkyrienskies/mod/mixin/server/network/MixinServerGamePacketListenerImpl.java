@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.spongepowered.asm.mixin.Final;
@@ -77,7 +76,7 @@ public abstract class MixinServerGamePacketListenerImpl {
         method = "handleUseItemOn"
     )
     private Vec3 skipDistanceCheck2(final Vec3 instance, final Vec3 vec3, final Operation<Vec3> subtract) {
-        return VSGameUtilsKt.toWorldCoordinates(player.level(), subtract.call(instance, vec3));
+        return VSGameUtilsKt.toWorldCoordinates(player.level, subtract.call(instance, vec3));
     }
 
     /*
@@ -137,19 +136,20 @@ public abstract class MixinServerGamePacketListenerImpl {
     // https://github.com/ValkyrienSkies/Valkyrien-Skies-2/issues/87
     // Bed Bug
     @Inject(
-        method = "teleport(DDDFFLjava/util/Set;)V",
+        method = "teleport(DDDFFLjava/util/Set;Z)V",
         at = @At(value = "HEAD"),
         cancellable = true
     )
     private void transformTeleport(final double x, final double y, final double z, final float yaw, final float pitch,
-        final Set<RelativeMovement> relativeSet, final CallbackInfo ci) {
+        final Set<ClientboundPlayerPositionPacket.RelativeArgument> relativeSet, final boolean dismountVehicle,
+        final CallbackInfo ci) {
 
         if (!VSGameConfig.SERVER.getTransformTeleports()) {
             return;
         }
 
-        final BlockPos blockPos = BlockPos.containing(x, y, z);
-        final ServerShip ship = VSGameUtilsKt.getShipManagingPos((ServerLevel) player.level(), blockPos);
+        final BlockPos blockPos = new BlockPos(x, y, z);
+        final ServerShip ship = VSGameUtilsKt.getShipManagingPos((ServerLevel) player.level, blockPos);
 
         // TODO add flag to disable this https://github.com/ValkyrienSkies/Valkyrien-Skies-2/issues/30
         if (ship != null) {
@@ -165,7 +165,7 @@ public abstract class MixinServerGamePacketListenerImpl {
 
             this.send(
                 new ClientboundPlayerPositionPacket(pos.x, pos.y, pos.z, yaw, pitch, Collections.emptySet(),
-                    awaitingTeleport));
+                    awaitingTeleport, dismountVehicle));
             ci.cancel();
         }
     }

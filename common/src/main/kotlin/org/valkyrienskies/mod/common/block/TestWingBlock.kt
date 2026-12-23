@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common.block
 
+import net.minecraft.world.level.material.Material
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction.DOWN
 import net.minecraft.core.Direction.EAST
@@ -22,7 +23,7 @@ import org.valkyrienskies.mod.common.util.toJOMLD
 
 object TestWingBlock :
     DirectionalBlock(
-        Properties.of().strength(10.0f, 1200.0f).sound(SoundType.METAL)
+        Properties.of(Material.WOOD).strength(10.0f, 1200.0f).sound(SoundType.METAL)
     ), WingBlock {
 
     private val EAST_AABB = box(4.0, 0.0, 0.0, 12.0, 16.0, 16.0)

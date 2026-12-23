@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import org.joml.Matrix4d
-import org.joml.Matrix4f
+import com.mojang.math.Matrix4f
 import org.valkyrienskies.core.api.ships.ClientShip
 import org.valkyrienskies.core.api.ships.properties.ShipTransform
 import org.valkyrienskies.mod.common.util.multiply
@@ -85,7 +85,7 @@ object VSClientGameUtils {
         renderMatrix.translate(offsetX, offsetY, offsetZ)
 
         // Multiply the last transform of [poseStack] by [shipToWorldMatrix]
-        matrix.mul(Matrix4f(renderMatrix))
+        matrix.multiply(renderMatrix)
     }
 
     /**

@@ -27,7 +27,7 @@ object PlayerUtil {
     fun transformPlayerTemporarily(player: Player, ship: LoadedShip?) {
         if (ship == null) return
         // player is already in shipyard
-        if (player.level().isBlockInShipyard(player.x, player.y, player.z)) {
+        if (player.level.isBlockInShipyard(player.x, player.y, player.z)) {
             // player is already in shipyard
             return
         }

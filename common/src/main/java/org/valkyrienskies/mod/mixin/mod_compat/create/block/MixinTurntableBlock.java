@@ -32,7 +32,7 @@ public class MixinTurntableBlock {
 
     @WrapOperation(
         method = "lambda$entityInside$0",
-        at = @At(value = "INVOKE", target = "Lnet/createmod/catnip/math/VecHelper;getCenterOf(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/phys/Vec3;")
+        at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/utility/VecHelper;getCenterOf(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/phys/Vec3;")
     )
     private static Vec3 positionToWorld(Vec3i pos, Operation<Vec3> original, @Local(argsOnly = true) TurntableBlockEntity tbe) {
         final Vec3 result = original.call(pos);

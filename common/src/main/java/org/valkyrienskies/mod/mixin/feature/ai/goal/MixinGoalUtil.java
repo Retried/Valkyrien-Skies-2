@@ -26,12 +26,12 @@ public class MixinGoalUtil {
     private static BlockState vs$getBlockStateIsSolid(
         Level instance, BlockPos blockPos, Operation<BlockState> original) {
         BlockState originalState = original.call(instance, blockPos);
-        if (originalState.isSolid()) return originalState;
+        if (originalState.getMaterial().isSolid()) return originalState;
         Iterable<Vector3d> candidates = ValkyrienSkies.positionToNearbyShips(instance, blockPos.getX(), blockPos.getY(), blockPos.getZ());
         for (Vector3d candidate : candidates) {
-            BlockPos candidatePos = BlockPos.containing(ValkyrienSkies.toMinecraft(candidate));
+            BlockPos candidatePos = new BlockPos(ValkyrienSkies.toMinecraft(candidate));
             BlockState candidateState = instance.getBlockState(candidatePos);
-            if (candidateState.isSolid()) {
+            if (candidateState.getMaterial().isSolid()) {
                 return candidateState;
             }
         }
@@ -51,7 +51,7 @@ public class MixinGoalUtil {
         if (originalState.is(FluidTags.WATER)) return originalState;
         Iterable<Vector3d> candidates = ValkyrienSkies.positionToNearbyShips(instance, blockPos.getX(), blockPos.getY(), blockPos.getZ());
         for (Vector3d candidate : candidates) {
-            BlockPos candidatePos = BlockPos.containing(ValkyrienSkies.toMinecraft(candidate));
+            BlockPos candidatePos = new BlockPos(ValkyrienSkies.toMinecraft(candidate));
             FluidState candidateState = instance.getFluidState(candidatePos);
             if (candidateState.is(FluidTags.WATER)) {
                 return candidateState;

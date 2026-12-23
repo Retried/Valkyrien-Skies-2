@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher.RenderChunk;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -171,9 +170,9 @@ public class MixinViewAreaVanilla implements IVSViewAreaMethods {
     @Inject(method = "getRenderChunkAt", at = @At("HEAD"), cancellable = true)
     private void preGetRenderedChunk(final BlockPos pos,
         final CallbackInfoReturnable<ChunkRenderDispatcher.RenderChunk> callbackInfoReturnable) {
-        final int chunkX = Mth.floorDiv(pos.getX(), 16);
-        final int chunkY = Mth.floorDiv(pos.getY() - level.getMinBuildHeight(), 16);
-        final int chunkZ = Mth.floorDiv(pos.getZ(), 16);
+        final int chunkX = Math.floorDiv(pos.getX(), 16);
+        final int chunkY = Math.floorDiv(pos.getY() - level.getMinBuildHeight(), 16);
+        final int chunkZ = Math.floorDiv(pos.getZ(), 16);
 
         if (chunkY < 0 || chunkY >= chunkGridSizeY) {
             return; // Weird, but ignore it

@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.mixin.mod_compat.create.blockentity;
 
+import net.minecraft.world.phys.Vec3;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -29,10 +30,10 @@ public class MixinSchematicannonBlockEntity {
         final BlockPos original = instance.getAnchor();
         final Ship thisShip = VSGameUtilsKt.getShipObjectManagingPos(thisBE.getLevel(), thisBE.getBlockPos());
 
-        return BlockPos.containing(
+        return new BlockPos(
             CompatUtil.INSTANCE.toSameSpaceAs(
                 thisBE.getLevel(),
-                original.getCenter(),
+                Vec3.atCenterOf(original),
                 thisShip
             )
         );
@@ -53,8 +54,8 @@ public class MixinSchematicannonBlockEntity {
         SchematicannonBlockEntity instance, Operation<BlockPos> original,
         @Local(argsOnly = true) BlockPos target
     ) {
-        return BlockPos.containing(
-            CompatUtil.INSTANCE.toSameSpaceAs(instance.getLevel(), original.call(instance).getCenter(), target)
+        return new BlockPos(
+            CompatUtil.INSTANCE.toSameSpaceAs(instance.getLevel(), Vec3.atCenterOf(original.call(instance)), target)
         );
     }
 }

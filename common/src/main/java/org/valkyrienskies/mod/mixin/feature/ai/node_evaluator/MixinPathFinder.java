@@ -33,7 +33,7 @@ public class MixinPathFinder {
     private Object onCollectPath(Stream<BlockPos> instance, Collector<BlockPos, ?, Map<Target, BlockPos>> arCollector, Operation<Map<Target, BlockPos>> original, @Local
     Mob mob) {
         return original.call(instance, Collectors.<BlockPos, Target, BlockPos>toMap(blockPos ->  {
-            BlockPos transformedPos = BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(mob.level(), blockPos));
+            BlockPos transformedPos = new BlockPos(VSGameUtilsKt.toWorldCoordinates(mob.level, blockPos));
             return this.nodeEvaluator.getGoal(transformedPos.getX(), transformedPos.getY(), transformedPos.getZ());
         }, Function.identity(), (last, second) -> second));
     }

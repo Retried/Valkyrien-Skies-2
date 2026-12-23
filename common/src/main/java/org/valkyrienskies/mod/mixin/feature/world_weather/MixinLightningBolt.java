@@ -20,13 +20,13 @@ public abstract class MixinLightningBolt {
         final var info = ((IEntityDraggingInformationProvider) (Object) self).getDraggingInformation();
         final Long shipId = info.getLastShipStoodOn();
         if (!info.isEntityBeingDraggedByAShip() || shipId == null) return null;
-        return VSGameUtilsKt.getAllShips(self.level()).getById(shipId);
+        return VSGameUtilsKt.getAllShips(self.level).getById(shipId);
     }
 
     private BlockPos vs2$worldBlockToShipyard(BlockPos world, Ship ship) {
         final Vector3d s = ship.getWorldToShip().transformPosition(
             new Vector3d(world.getX() + 0.5, world.getY() + 0.5, world.getZ() + 0.5));
-        return BlockPos.containing(s.x, s.y, s.z);
+        return new BlockPos(s.x, s.y, s.z);
     }
 
     @ModifyReturnValue(method = "getStrikePosition", at = @At("RETURN"))

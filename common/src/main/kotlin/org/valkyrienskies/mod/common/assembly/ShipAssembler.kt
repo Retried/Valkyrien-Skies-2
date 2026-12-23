@@ -792,7 +792,7 @@ object ShipAssembler {
             }
         }.distinct()
         for (cp in chunksToLight) {
-            lightEngine.propagateLightSources(cp)
+            lightEngine.enableLightSources(cp, true)
         }
 
         // Queue a checkBlock for every block position so the light engine

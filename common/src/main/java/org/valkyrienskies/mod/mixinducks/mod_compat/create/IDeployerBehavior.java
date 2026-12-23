@@ -3,7 +3,7 @@ package org.valkyrienskies.mod.mixinducks.mod_compat.create;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.INamedIconOptions;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import com.simibubi.create.foundation.gui.AllIcons;
-import net.createmod.catnip.lang.Lang;
+import com.simibubi.create.foundation.utility.Lang;
 
 public interface IDeployerBehavior {
     default ScrollOptionBehaviour<WorkingMode> valkyrienskies$get_working_mode() {

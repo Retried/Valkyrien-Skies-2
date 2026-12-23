@@ -60,11 +60,11 @@ public class MixinHosePulleyBlockEntity extends KineticBlockEntity {
         }
         if (!foundShipPos) {
             // Peeking a bit further than we should. Necessary for regular hose functionality on own ship
-            if (!level.getBlockState(truePosition).canBeReplaced() || !level.getBlockState(truePosition.below(1)).canBeReplaced()) {
+            if (!level.getBlockState(truePosition).getMaterial().isReplaceable() || !level.getBlockState(truePosition.below(1)).getMaterial().isReplaceable()) {
                 return truePosition;
             }
         }
-        return BlockPos.containing(targetAABB.getCenter());
+        return new BlockPos(targetAABB.getCenter());
     }
 
     public MixinHosePulleyBlockEntity(BlockEntityType<?> typeIn, BlockPos pos,

@@ -88,69 +88,41 @@ subprojects {
 
         mavenCentral()
         if (!project.block_external_repositories) {
-            maven {
-                url = "https://maven.realrobotix.me/master/"
+            // Each repository only serves the groups we need from it, so that resolving stays quick and one dead
+            // Maven does not break the build
+            exclusiveContent {
+                forRepository {
+                    maven { url = "https://api.modrinth.com/maven" }
+                }
+                filter { includeGroup("maven.modrinth") }
             }
-            mavenLocal()
-            maven {
-                name = "ParchmentMC"
-                url = "https://maven.parchmentmc.org"
+            // Our own 1.19.2 builds of Embeddium and Nvidium, straight from GitHub releases
+            exclusiveContent {
+                forRepository {
+                    ivy {
+                        name = "RetriedGitHubReleases"
+                        url = "https://github.com/Retried"
+                        patternLayout {
+                            artifact "[module]/releases/download/[revision]-mc1.19.2/[module]-[revision]+mc1.19.2.[ext]"
+                        }
+                        metadataSources { artifact() }
+                    }
+                }
+                filter { includeGroup("retried") }
             }
-            maven { url = "https://cursemaven.com" }
-            maven { url = "https://maven.terraformersmc.com/releases/" } // Mod Menu
             maven {
-                name = 'Kotlin for Forge'
-                url = 'https://thedarkcolour.github.io/KotlinForForge/'
+                url = 'https://maven.tterrag.com/' // Registrate
+                content { includeGroup("com.tterrag.registrate") }
             }
             maven {
-                name = 'tterrag maven'
-                url = 'https://maven.tterrag.com/'
+                url = "https://modmaven.dev/" // Twilight Forest
+                content { includeGroup("teamtwilight") }
             }
-            maven { url = "https://modmaven.dev/" } // Twilight Forest
-            maven { url = "https://api.modrinth.com/maven" } // LazyDFU, Suggestion Tweaker, Create Big Cannons
-            maven { url = "https://maven.shedaniel.me/" } // Cloth Config, REI
+            maven {
+                url = "https://maven.shedaniel.me/" // Cloth Config
+                content { includeGroup("me.shedaniel.cloth") }
+            }
             maven { url "https://maven.architectury.dev/" }
-            maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
-            maven { url = "https://maven.ithundxr.dev/mirror" } // Registrate
-            maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // ForgeConfigAPIPort
-
-            // mavens for Create Fabric and dependencies
-            maven { url = "https://mvn.devos.one/releases" } // Porting Lib releases
-            maven { url = "https://mvn.devos.one/snapshots/" } // Create and several dependencies
-            maven { url = "https://maven.cafeteria.dev/releases" } // Fake Player API
-            maven { url = "https://maven.jamieswhiteshirt.com/libs-release" } // Reach Entity Attributes
-            maven { // Fabric ASM for Porting Lib
-                url = "https://jitpack.io/"
-                content { includeGroupAndSubgroups("com.github") }
-            }
-
-            maven { url = "https://maven.cafeteria.dev/releases" } // Fake Player API
-            maven { url = "https://maven.realrobotix.me/createbigcannons/" } // Create Big Cannons
-            maven {
-                name = "CC-Tweaked"
-                url = "https://maven.squiddev.cc"
-                content {
-                    includeGroup("cc.tweaked")
-                }
-            }
-            maven {
-                name = "FTB Stuffs"
-                url = "https://maven.ftb.dev/releases"
-                content {
-                    includeGroup("dev.ftb.mods")
-                }
-            }
-
-            maven {
-                name = "Forge Config Api Port"
-                url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/"
-            }
-            maven { // Hexcasting
-                url = "https://maven.blamejared.com"
-            }
-            maven { // Hexal
-                url = uri("https://maven.hexxy.media")
-            }
         }
         maven {
             name = "Valkyrien Skies Internal"
@@ -230,6 +202,7 @@ allprojects {
         options.encoding = "UTF-8"
 
         options.release = 17
+        options.compilerArgs += ["-Xmaxerrs", "2000", "-Xmaxwarns", "2000"]
     }
 
     tasks.withType(KotlinJvmCompile).configureEach {

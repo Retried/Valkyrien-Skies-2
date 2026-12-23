@@ -35,7 +35,7 @@ public abstract class MixinClientLevel {
                 )
             );
 
-        return BlockPos.containing(
+        return new BlockPos(
             newPos.x,
             newPos.y,
             newPos.z

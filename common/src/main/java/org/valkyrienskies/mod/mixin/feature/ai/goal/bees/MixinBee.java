@@ -21,6 +21,6 @@ public abstract class MixinBee extends Entity {
 
     @WrapOperation(method = "closerThan", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;closerThan(Lnet/minecraft/core/Vec3i;D)Z"))
     private boolean onCloserThan(BlockPos instance, Vec3i vec3i, double v, Operation<Boolean> original) {
-        return original.call(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(this.level(), instance)), vec3i, v);
+        return original.call(new BlockPos(VSGameUtilsKt.toWorldCoordinates(this.level, instance)), vec3i, v);
     }
 }

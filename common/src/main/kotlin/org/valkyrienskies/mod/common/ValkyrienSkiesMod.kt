@@ -4,9 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.module.SimpleModule
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
-import net.minecraft.core.registries.Registries
+import net.minecraft.core.Registry
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 import net.minecraft.tags.TagKey
@@ -75,10 +74,8 @@ object ValkyrienSkiesMod {
 
     private val dimensionalGTPAs: HashMap<DimensionId, GameToPhysicsAdapter> = HashMap()
 
-    val VS_CREATIVE_TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation("valkyrienskies"))
-
     val ASSEMBLE_BLACKLIST: TagKey<Block> =
-        TagKey.create(Registries.BLOCK, ResourceLocation(MOD_ID, "assemble_blacklist"))
+        TagKey.create(Registry.BLOCK_REGISTRY, ResourceLocation(MOD_ID, "assemble_blacklist"))
 
     @JvmStatic
     var currentServer: MinecraftServer? = null
@@ -206,7 +203,7 @@ object ValkyrienSkiesMod {
     fun addEntityPhysTicker(
         dimensionId: DimensionId, entity: Entity
     ) {
-        if (entity.level() == null || entity.level().isClientSide) return
+        if (entity.level == null || entity.level.isClientSide) return
         entityPhysListeners.getOrPut(dimensionId, { ConcurrentHashMap() })[entity.id] = entity as EntityPhysicsListener
     }
 

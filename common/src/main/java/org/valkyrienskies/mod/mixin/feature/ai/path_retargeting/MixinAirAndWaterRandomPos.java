@@ -25,20 +25,20 @@ public class MixinAirAndWaterRandomPos {
         if (cir.getReturnValue() != null) {
             return;
         }
-        if (pathfinderMob.level() != null) {
+        if (pathfinderMob.level != null) {
             if (blockPos2 == null) {
                 return;
             }
             AABB checker = new AABB(blockPos2);
-            Iterable<LoadedShip> ships = VSGameUtilsKt.getShipObjectWorld(pathfinderMob.level()).getLoadedShips().getIntersecting(
-                VectorConversionsMCKt.toJOML(checker), VSGameUtilsKt.getDimensionId(pathfinderMob.level()));
+            Iterable<LoadedShip> ships = VSGameUtilsKt.getShipObjectWorld(pathfinderMob.level).getLoadedShips().getIntersecting(
+                VectorConversionsMCKt.toJOML(checker), VSGameUtilsKt.getDimensionId(pathfinderMob.level));
             if (ships.iterator().hasNext()) {
                 for (LoadedShip ship : ships) {
                     Vector3d posInShip = ship.getWorldToShip()
                         .transformPosition(VectorConversionsMCKt.toJOMLD(blockPos2), new Vector3d());
-                    BlockPos blockPosInShip = BlockPos.containing(VectorConversionsMCKt.toMinecraft(posInShip));
+                    BlockPos blockPosInShip = new BlockPos(VectorConversionsMCKt.toMinecraft(posInShip));
                     if (!GoalUtils.isRestricted(bl, pathfinderMob, blockPosInShip) &&
-                        !GoalUtils.hasMalus(pathfinderMob, blockPos2 = RandomPos.moveUpOutOfSolid(blockPos2, pathfinderMob.level().getMaxBuildHeight(), arg2 -> GoalUtils.isSolid(pathfinderMob, arg2)))) {
+                        !GoalUtils.hasMalus(pathfinderMob, blockPos2 = RandomPos.moveUpOutOfSolid(blockPos2, pathfinderMob.level.getMaxBuildHeight(), arg2 -> GoalUtils.isSolid(pathfinderMob, arg2)))) {
                         cir.setReturnValue(blockPosInShip);
                         break;
                     }

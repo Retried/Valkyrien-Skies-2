@@ -19,8 +19,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Intersectiond;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
+import com.mojang.math.Matrix3f;
+import com.mojang.math.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector2d;
 import org.joml.Vector3d;
@@ -38,6 +38,7 @@ import org.valkyrienskies.core.internal.world.VsiClientShipWorld;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
 import org.valkyrienskies.mod.common.util.DragInfoReporter;
 import org.valkyrienskies.mod.common.util.VectorConversionsMCKt;
+import org.valkyrienskies.mod.common.util.Minecraft1192Compat;
 
 @Mixin(DebugRenderer.class)
 public class MixinDebugRenderer {
@@ -121,7 +122,7 @@ public class MixinDebugRenderer {
                     .renderLineBox(matrices, bufferSource.getBuffer(RenderType.LINES), renderAABB, 234.0F / 255.0F, 0.0F, 217.0f / 255.0f, 1.0F);
 
                 // The following all rotate along with the ship.
-                matrices.mulPose(shipRenderRotate);
+                Minecraft1192Compat.mulPose(matrices, shipRenderRotate);
                 // Ship Block Bounding Box
                 final Vector3dc centerOfShip = shipAABB.center(new Vector3d());
                 final AABB shipVoxelAABBAfterOffset =

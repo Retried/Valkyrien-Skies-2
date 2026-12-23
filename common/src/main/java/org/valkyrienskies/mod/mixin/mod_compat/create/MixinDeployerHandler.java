@@ -38,12 +38,12 @@ public abstract class MixinDeployerHandler {
             )
     )
     private static Vec3 setRayOrigin(Vec3 original, @Local(argsOnly = true, ordinal = 0) DeployerFakePlayer player, @Local(argsOnly = true, ordinal = 0) Vec3 vec3, @Share("mode") LocalBooleanRef place_in_world) {
-        BlockEntity blockEntity = player.level().getBlockEntity(BlockPos.containing(vec3));
+        BlockEntity blockEntity = player.level.getBlockEntity(new BlockPos(vec3));
         if (blockEntity instanceof IDeployerBehavior behavior) {
             place_in_world.set(behavior.valkyrienskies$get_working_mode().get() == WorkingMode.IN_WORLD);
         }
         if(place_in_world.get())
-            return VSGameUtilsKt.toWorldCoordinates(player.level(), original);
+            return VSGameUtilsKt.toWorldCoordinates(player.level, original);
         return original;
     }
 
@@ -57,7 +57,7 @@ public abstract class MixinDeployerHandler {
     )
     private static Vec3 setRayTarget(Vec3 original, @Local(argsOnly = true, ordinal = 0) DeployerFakePlayer player, @Share("mode") LocalBooleanRef original_behaviour) {
         if(original_behaviour.get())
-            return VSGameUtilsKt.toWorldCoordinates(player.level(), original);
+            return VSGameUtilsKt.toWorldCoordinates(player.level, original);
         return original;
     }
 
@@ -98,10 +98,10 @@ public abstract class MixinDeployerHandler {
     )
     private static void setPos(DeployerFakePlayer player, double x, double y, double z, Operation<Void> original,
                                @Share("mode") LocalBooleanRef original_behaviour) {
-        if (!original_behaviour.get() && VSGameUtilsKt.isBlockInShipyard(player.level(), x, y, z)) {
+        if (!original_behaviour.get() && VSGameUtilsKt.isBlockInShipyard(player.level, x, y, z)) {
             final EntityAccessor accessor = (EntityAccessor) (Object) player;
             accessor.setPosNoUpdates(new Vec3(x, y, z));
-            accessor.setBlockPosition(BlockPos.containing(x, y, z));
+            accessor.setBlockPosition(new BlockPos(x, y, z));
             return;
         }
         original.call(player, x, y, z);

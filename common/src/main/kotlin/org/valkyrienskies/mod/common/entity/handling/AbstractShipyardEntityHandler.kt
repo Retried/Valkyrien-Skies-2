@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common.entity.handling
 
+import org.valkyrienskies.mod.common.util.mulPose
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.logging.LogUtils
 import net.minecraft.client.renderer.MultiBufferSource

@@ -23,7 +23,7 @@ public class MixinBiome {
         }, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;)Z")
     )
     boolean useTemperatureAtWorldPos(Biome instance, BlockPos blockPos, Operation<Boolean> original, @Local(argsOnly = true) LevelReader levelReader) {
-        if (levelReader instanceof Level level) return original.call(instance, BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(level, blockPos)));
+        if (levelReader instanceof Level level) return original.call(instance, new BlockPos(VSGameUtilsKt.toWorldCoordinates(level, blockPos)));
         return original.call(instance, blockPos);
     }
 

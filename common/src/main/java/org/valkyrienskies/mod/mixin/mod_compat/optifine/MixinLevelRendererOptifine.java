@@ -115,7 +115,7 @@
 //        final VboRegion vboRegion, final CallbackInfo ci
 //    ) {
 //        final ClientShip shipObject =
-//            VSGameUtilsKt.getLoadedShipManagingPos(level, BlockPos.containing(regionX, regionY, regionZ));
+//            VSGameUtilsKt.getLoadedShipManagingPos(level, new BlockPos(regionX, regionY, regionZ));
 //        if (shipObject != null) {
 //            final Matrix4d chunkTransformMatrix = new Matrix4d()
 //                .translate(-xIn, -yIn, -zIn)

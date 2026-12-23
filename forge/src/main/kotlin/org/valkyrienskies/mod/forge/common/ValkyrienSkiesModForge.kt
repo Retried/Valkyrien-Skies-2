@@ -1,13 +1,12 @@
 package org.valkyrienskies.mod.forge.common
 
-import dev.engine_room.flywheel.api.event.ReloadLevelRendererEvent
 import net.minecraft.commands.Commands.CommandSelection.ALL
 import net.minecraft.commands.Commands.CommandSelection.INTEGRATED
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.MobCategory
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.CreativeModeTabs
+import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Item.Properties
 import net.minecraft.world.level.block.Block
@@ -15,7 +14,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraftforge.client.event.EntityRenderersEvent
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent
 import net.minecraftforge.event.AddReloadListenerEvent
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent
 import net.minecraftforge.event.RegisterCommandsEvent
 import net.minecraftforge.event.TagsUpdatedEvent
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent
@@ -34,21 +32,7 @@ import org.valkyrienskies.mod.client.EmptyRenderer
 import org.valkyrienskies.mod.client.VSPhysicsEntityModel
 import org.valkyrienskies.mod.client.VSPhysicsEntityRenderer
 import org.valkyrienskies.mod.common.ValkyrienSkiesMod
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.AREA_ASSEMBLER_ITEM
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.CLASSIC_AREA_ASSEMBLER_ITEM
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.CONNECTION_CHECKER_ITEM
 import org.valkyrienskies.mod.common.ValkyrienSkiesMod.MOD_ID
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.PHYSICS_ENTITY_CREATOR_ITEM
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.SHIP_ASSEMBLER_ITEM
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.SHIP_CREATOR_ITEM
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.SHIP_CREATOR_ITEM_SMALLER
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.SHIP_REMOVER_ITEM
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.TEST_ANTIGRAV
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.TEST_CHAIR
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.TEST_FLAP
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.TEST_HINGE
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.TEST_THRUSTER
-import org.valkyrienskies.mod.common.ValkyrienSkiesMod.TEST_WING
 import org.valkyrienskies.mod.common.block.TestAntigravBlock
 import org.valkyrienskies.mod.common.block.TestChairBlock
 import org.valkyrienskies.mod.common.block.TestFlapBlock
@@ -75,13 +59,7 @@ import org.valkyrienskies.mod.common.item.PhysicsEntityCreatorItem
 import org.valkyrienskies.mod.common.item.ShipAssemblerItem
 import org.valkyrienskies.mod.common.item.ShipCreatorItem
 import org.valkyrienskies.mod.common.item.ShipRemoverItem
-import org.valkyrienskies.mod.compat.LoadedMods
-import org.valkyrienskies.mod.compat.flywheel.ShipEmbeddingManager
-import org.valkyrienskies.mod.forge.compat.dynmap.ForgeDynmapHandler
-import org.valkyrienskies.mod.compat.flywheel.FlywheelCompat
-import org.valkyrienskies.mod.compat.hexcasting.HexcastingCompat
-import org.valkyrienskies.mod.forge.compat.epicfight.FracturedBlockStateInfoProvider
-import org.valkyrienskies.mod.forge.compat.hexcasting.ForgeShipAmbit
+import org.valkyrienskies.mod.compat.EmbeddiumCompat
 import org.valkyrienskies.mod.util.ClientConnectivityUpdateQueue
 
 @Mod(MOD_ID)
@@ -138,12 +116,11 @@ class ValkyrienSkiesModForge {
             modBus.addListener(::registerKeyBindings)
             modBus.addListener(::entityRenderers)
             modBus.addListener(::registerLayerDefinitions)
-            if (LoadedMods.flywheel == LoadedMods.FlywheelVersion.V1) FlywheelCompat.initClient()
-            if (ModList.get().isLoaded("flywheel")) {
-                forgeBus.addListener(::registerFlywheelReload)
-            }
             VSGameEvents.registriesCompleted.on {
                 ClientConnectivityUpdateQueue.onRegistriesCompleted()
+            }
+            if (ModList.get().isLoaded("embeddium")) {
+                EmbeddiumCompat.registerOptionsPage()
             }
         }
         modBus.addListener(::loadComplete)
@@ -160,18 +137,18 @@ class ValkyrienSkiesModForge {
         TEST_ANTIGRAV_REGISTRY = registerBlockAndItem("test_antigrav") { TestAntigravBlock }
         SHIP_CREATOR_ITEM_REGISTRY =
             ITEMS.register("ship_creator") {
-                ShipCreatorItem(Properties(),
+                ShipCreatorItem(Properties().tab(CreativeModeTab.TAB_MISC),
                     { 1.0 },
                     { VSGameConfig.SERVER.minScaling })
             }
         SHIP_REMOVER_ITEM_REGISTRY =
             ITEMS.register("ship_remover") {
-                ShipRemoverItem(Properties())
+                ShipRemoverItem(Properties().tab(CreativeModeTab.TAB_MISC))
             }
         CONNECTION_CHECKER_ITEM_REGISTRY =
             ITEMS.register("connection_checker") {
                 ConnectionCheckerItem(
-                    Properties(),
+                    Properties().tab(CreativeModeTab.TAB_MISC),
                     { 1.0 },
                     { VSGameConfig.SERVER.minScaling }
                 )
@@ -179,21 +156,21 @@ class ValkyrienSkiesModForge {
         SHIP_CREATOR_SMALLER_ITEM_REGISTRY =
             ITEMS.register("ship_creator_smaller") {
                 ShipCreatorItem(
-                    Properties(),
+                    Properties().tab(CreativeModeTab.TAB_MISC),
                     { VSGameConfig.SERVER.miniShipSize },
                     { VSGameConfig.SERVER.minScaling }
                 )
             }
         AREA_ASSEMBLER_ITEM_REGISTRY = ITEMS.register("area_assembler") {
             AreaAssemblerItem(
-                Properties(),
+                Properties().tab(CreativeModeTab.TAB_MISC),
                 { 1.0 },
                 { VSGameConfig.SERVER.minScaling }
             )
         }
         CLASSIC_AREA_ASSEMBLER_ITEM_REGISTRY = ITEMS.register("classic_area_assembler") {
             AreaAssemblerItem(
-                Properties(),
+                Properties().tab(CreativeModeTab.TAB_MISC),
                 { 1.0 },
                 { VSGameConfig.SERVER.minScaling },
                 true
@@ -202,7 +179,7 @@ class ValkyrienSkiesModForge {
         PHYSICS_ENTITY_CREATOR_ITEM_REGISTRY =
             ITEMS.register("physics_entity_creator") {
                 PhysicsEntityCreatorItem(
-                    Properties(),
+                    Properties().tab(CreativeModeTab.TAB_MISC),
                 )
             }
 
@@ -227,7 +204,7 @@ class ValkyrienSkiesModForge {
 
 
         SHIP_ASSEMBLER_ITEM_REGISTRY =
-            ITEMS.register("ship_assembler") { ShipAssemblerItem(Properties()) }
+            ITEMS.register("ship_assembler") { ShipAssemblerItem(Properties().tab(CreativeModeTab.TAB_MISC)) }
         TEST_HINGE_BLOCK_ENTITY_TYPE_REGISTRY = BLOCK_ENTITIES.register("test_hinge_block_entity") {
             BlockEntityType.Builder.of(::TestHingeBlockEntity, TestHingeBlock).build(null)
         }
@@ -236,49 +213,6 @@ class ValkyrienSkiesModForge {
         }
         TEST_ANTIGRAV_BLOCK_ENTITY_TYPE_REGISTRY = BLOCK_ENTITIES.register("test_antigrav_block_entity") {
             BlockEntityType.Builder.of(::TestAntigravBlockEntity, TestAntigravBlock).build(null)
-        }
-
-
-
-        // val deferredRegister = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID)
-        // deferredRegister.register("general") {
-        //     ValkyrienSkiesMod.createCreativeTab()
-        // }
-        // deferredRegister.register(modBus)
-
-        modBus.addListener(::onTabModify)
-
-
-
-        if (ModList.get().isLoaded("epicfight")) {
-            FracturedBlockStateInfoProvider.register()
-        }
-
-        if (ModList.get().isLoaded("dynmap")) {
-            ForgeDynmapHandler().register()
-            forgeBus.addListener(ForgeDynmapHandler::tick)
-        }
-
-        if (ModList.get().isLoaded("hexcasting"))
-            HexcastingCompat.register(ForgeShipAmbit::class.java)
-    }
-
-    private fun onTabModify(event: BuildCreativeModeTabContentsEvent) {
-        if (event.tabKey == CreativeModeTabs.OP_BLOCKS) {
-            event.accept(TEST_CHAIR.asItem())
-            event.accept(TEST_HINGE.asItem())
-            event.accept(TEST_FLAP.asItem())
-            event.accept(TEST_WING.asItem())
-            event.accept(TEST_THRUSTER.asItem())
-            event.accept(TEST_ANTIGRAV.asItem())
-            event.accept(CONNECTION_CHECKER_ITEM)
-            event.accept(SHIP_CREATOR_ITEM)
-            event.accept(SHIP_REMOVER_ITEM)
-            event.accept(SHIP_ASSEMBLER_ITEM)
-            event.accept(SHIP_CREATOR_ITEM_SMALLER)
-            event.accept(AREA_ASSEMBLER_ITEM)
-            event.accept(CLASSIC_AREA_ASSEMBLER_ITEM)
-            event.accept(PHYSICS_ENTITY_CREATOR_ITEM)
         }
     }
 
@@ -306,10 +240,6 @@ class ValkyrienSkiesModForge {
         }
     }
 
-    private fun registerFlywheelReload(event: ReloadLevelRendererEvent) {
-        ShipEmbeddingManager.INSTANCE.unloadAllShip()
-    }
-
     private fun entityRenderers(event: EntityRenderersEvent.RegisterRenderers) {
         event.registerEntityRenderer(SHIP_MOUNTING_ENTITY_REGISTRY.get(), ::EmptyRenderer)
         event.registerEntityRenderer(PHYSICS_ENTITY_TYPE_REGISTRY.get(), ::VSPhysicsEntityRenderer)
@@ -328,7 +258,7 @@ class ValkyrienSkiesModForge {
 
     private fun registerBlockAndItem(registryName: String, blockSupplier: () -> Block): RegistryObject<Block> {
         val blockRegistry = BLOCKS.register(registryName, blockSupplier)
-        ITEMS.register(registryName) { BlockItem(blockRegistry.get(), Properties()) }
+        ITEMS.register(registryName) { BlockItem(blockRegistry.get(), Properties().tab(CreativeModeTab.TAB_MISC)) }
         return blockRegistry
     }
 

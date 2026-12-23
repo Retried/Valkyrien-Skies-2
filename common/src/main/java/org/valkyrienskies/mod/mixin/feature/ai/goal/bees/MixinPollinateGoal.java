@@ -36,12 +36,12 @@ public abstract class MixinPollinateGoal {
     private void preFindNearbyFlower(CallbackInfoReturnable<Optional<BlockPos>> cir) {
         if (cir.getReturnValue().isEmpty()) {
             Optional<BlockPos> res =
-                VSGameUtilsKt.transformToNearbyShipsAndWorld(this.field_20377.level(), field_20377.blockPosition().getX(),
+                VSGameUtilsKt.transformToNearbyShipsAndWorld(this.field_20377.level, field_20377.blockPosition().getX(),
                     field_20377.blockPosition().getY(), field_20377.blockPosition().getZ(), 5.0).stream().flatMap(pos -> {
-                    this.modifiedBeePosition = BlockPos.containing(pos.x, pos.y, pos.z);
+                    this.modifiedBeePosition = new BlockPos(pos.x, pos.y, pos.z);
                     return findNearestBlock(VALID_POLLINATION_BLOCKS, 5.0).stream();
                 }).min(Comparator.comparingDouble(
-                    pos -> VSGameUtilsKt.squaredDistanceBetweenInclShips(this.field_20377.level(),
+                    pos -> VSGameUtilsKt.squaredDistanceBetweenInclShips(this.field_20377.level,
                         modifiedBeePosition.getX(), modifiedBeePosition.getY(), modifiedBeePosition.getZ(), pos.getX(),
                         pos.getY(), pos.getZ())));
             modifiedBeePosition = field_20377.blockPosition();

@@ -47,7 +47,7 @@ public class MixinClientPacketListener implements SeamlessCopyClientPacketListen
 
     @Inject(
         at = @At("HEAD"),
-        method = "close"
+        method = "cleanup"
     )
     private void beforeClose(final CallbackInfo ci) {
         chunks.cleanup();

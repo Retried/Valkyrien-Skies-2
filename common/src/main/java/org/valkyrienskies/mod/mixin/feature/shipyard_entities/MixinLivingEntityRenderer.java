@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.valkyrienskies.core.api.ships.ClientShip;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
+import org.valkyrienskies.mod.common.util.Minecraft1192Compat;
 
 /**
  * Because {@link MixinEntityRenderDispatcher} transforms the Entity according to Ship Transform,
@@ -38,8 +39,8 @@ public class MixinLivingEntityRenderer {
         LocalRef<Vector3f> eulerDegreesOld) {
         if (VSGameUtilsKt.getShipMountedTo(livingEntity) instanceof ClientShip ship) {
             Quaternionf rotation = new Quaternionf(ship.getRenderTransform().getRotation()).invert();
-            Vector3f lookVector = livingEntity.getViewVector(1.0f).toVector3f();
-            Vector3f lookVectorOld = livingEntity.getViewVector(0.0f).toVector3f();
+            Vector3f lookVector = Minecraft1192Compat.toVector3f(livingEntity.getViewVector(1.0f));
+            Vector3f lookVectorOld = Minecraft1192Compat.toVector3f(livingEntity.getViewVector(0.0f));
             lookVector.rotate(rotation);
             lookVectorOld.rotate(rotation);
             Vector3f zero = new Vector3f(0, 0, 1);

@@ -1,12 +1,13 @@
 package org.valkyrienskies.mod.mixin.feature.vs2_alpha_hud;
 
 import com.google.common.base.Strings;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.server.IntegratedServer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,7 +30,7 @@ public class MixinGui {
      * Render the "VS 2 Alpha" text
      */
     @Inject(method = "renderEffects", at = @At("HEAD"))
-    private void preRenderStatusEffectOverlay(final GuiGraphics guiGraphics, final CallbackInfo ci) {
+    private void preRenderStatusEffectOverlay(final PoseStack poseStack, final CallbackInfo ci) {
         // Read the config value from Forge's config system directly, not from the
         // VSGameConfig.CLIENT field. The field can be stale if the config update event
         // hasn't fired yet (e.g. on first load), causing the debug text to not show
@@ -86,8 +87,8 @@ public class MixinGui {
 
                 final int posX = 1;
 
-                guiGraphics.fill(posX, posY - 1, 2 + textLength + posX, posY + textHeight - 1, -1873784752);
-                guiGraphics.drawString(fontRenderer, string, 2, posY, 14737632);
+                GuiComponent.fill(poseStack, posX, posY - 1, 2 + textLength + posX, posY + textHeight - 1, -1873784752);
+                fontRenderer.drawShadow(poseStack, string, 2, posY, 14737632);
             }
         }
     }

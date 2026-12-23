@@ -37,18 +37,18 @@ public class MixinDefaultRandomPos {
         if (cir.getReturnValue() != null) {
             return;
         }
-        if (pathfinderMob.level() != null) {
+        if (pathfinderMob.level != null) {
             final BlockPos blockPos3 = RandomPos.generateRandomPosTowardDirection(pathfinderMob, i, pathfinderMob.getRandom(), blockPos);
             if (blockPos3 == null) {
                 return;
             }
             AABB checker = new AABB(blockPos3);
-            Iterable<LoadedShip> ships = VSGameUtilsKt.getShipObjectWorld(pathfinderMob.level()).getLoadedShips().getIntersecting(VectorConversionsMCKt.toJOML(checker), VSGameUtilsKt.getDimensionId(pathfinderMob.level()));
+            Iterable<LoadedShip> ships = VSGameUtilsKt.getShipObjectWorld(pathfinderMob.level).getLoadedShips().getIntersecting(VectorConversionsMCKt.toJOML(checker), VSGameUtilsKt.getDimensionId(pathfinderMob.level));
             if (ships.iterator().hasNext()) {
                 for (LoadedShip ship : ships) {
                     Vector3d posInShip = ship.getWorldToShip()
                         .transformPosition(VectorConversionsMCKt.toJOMLD(blockPos3), new Vector3d());
-                    BlockPos blockPosInShip = BlockPos.containing(VectorConversionsMCKt.toMinecraft(posInShip));
+                    BlockPos blockPosInShip = new BlockPos(VectorConversionsMCKt.toMinecraft(posInShip));
                     if (!GoalUtils.isRestricted(bl, pathfinderMob, blockPosInShip) &&
                         !GoalUtils.isNotStable(pathfinderMob.getNavigation(), blockPosInShip) &&
                         !GoalUtils.hasMalus(pathfinderMob, blockPosInShip)) {
@@ -66,7 +66,7 @@ public class MixinDefaultRandomPos {
         Operation<Vec3> original) {
         Vec3 result = original.call(arg, supplier);
         if (result != null) {
-            return VSGameUtilsKt.toWorldCoordinates(arg.level(), result);
+            return VSGameUtilsKt.toWorldCoordinates(arg.level, result);
         }
         return null;
     }
@@ -77,7 +77,7 @@ public class MixinDefaultRandomPos {
         Operation<Vec3> original) {
         Vec3 result = original.call(arg, supplier);
         if (result != null) {
-            return VSGameUtilsKt.toWorldCoordinates(arg.level(), result);
+            return VSGameUtilsKt.toWorldCoordinates(arg.level, result);
         }
         return null;
     }

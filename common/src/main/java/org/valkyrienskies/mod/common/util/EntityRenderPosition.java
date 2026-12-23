@@ -28,7 +28,7 @@ public final class EntityRenderPosition {
     public static void setWithoutSectionUpdate(final Entity entity, final double x, final double y, final double z) {
         final EntityAccessor accessor = (EntityAccessor) entity;
         accessor.setPosNoUpdates(new Vec3(x, y, z));
-        accessor.setBlockPosition(BlockPos.containing(x, y, z));
+        accessor.setBlockPosition(new BlockPos(x, y, z));
         accessor.setFeetBlockState(null);
         entity.setBoundingBox(entity.getDimensions(entity.getPose()).makeBoundingBox(x, y, z));
     }

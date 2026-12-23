@@ -14,7 +14,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
+import com.mojang.math.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 import org.joml.primitives.AABBdc;
@@ -71,7 +71,7 @@ public abstract class MixinGameRenderer {
         final Vec3 vec3d2 = entity.getViewVector(tickDelta);
         final Vec3 vec3d3 = vec3d.add(vec3d2.x * maxDistance, vec3d2.y * maxDistance, vec3d2.z * maxDistance);
         return RaycastUtilsKt.clipIncludeShips(
-            entity.level(),
+            entity.level,
             new ClipContext(
                 vec3d,
                 vec3d3,
@@ -97,7 +97,7 @@ public abstract class MixinGameRenderer {
         HitResult noTransform;
         if(result instanceof BlockHitResult blockHitResult) {
             noTransform = new BlockHitResult(
-                VSGameUtilsKt.toShipRenderCoordinates(Minecraft.getInstance().level, blockHitResult.getBlockPos().getCenter(), blockHitResult.location),
+                VSGameUtilsKt.toShipRenderCoordinates(Minecraft.getInstance().level, Vec3.atCenterOf(blockHitResult.getBlockPos()), blockHitResult.location),
                 blockHitResult.getDirection(),
                 blockHitResult.getBlockPos(),
                 blockHitResult.isInside()
@@ -249,7 +249,7 @@ public abstract class MixinGameRenderer {
         method = "renderLevel",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;prepareCullFrustum(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/phys/Vec3;Lorg/joml/Matrix4f;)V"
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;prepareCullFrustum(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/phys/Vec3;Lcom/mojang/math/Matrix4f;)V"
         )
     )
     private void setupCameraWithMountedShip(final LevelRenderer instance, final PoseStack ignore, final Vec3 vec3,

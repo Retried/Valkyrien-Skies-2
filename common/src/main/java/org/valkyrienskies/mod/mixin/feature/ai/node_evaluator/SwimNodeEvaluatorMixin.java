@@ -23,7 +23,7 @@ public abstract class SwimNodeEvaluatorMixin extends NodeEvaluator {
     @WrapOperation(
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/BlockGetter;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"),
-        method = "getBlockPathType(Lnet/minecraft/world/level/BlockGetter;IIILnet/minecraft/world/entity/Mob;)Lnet/minecraft/world/level/pathfinder/BlockPathTypes;"
+        method = "getBlockPathType(Lnet/minecraft/world/level/BlockGetter;IIILnet/minecraft/world/entity/Mob;IIIZZ)Lnet/minecraft/world/level/pathfinder/BlockPathTypes;"
     )
     private FluidState getFluidStateRedirectPathType(BlockGetter instance, BlockPos blockPos,
         Operation<FluidState> original) {
@@ -44,7 +44,7 @@ public abstract class SwimNodeEvaluatorMixin extends NodeEvaluator {
                 VSGameUtilsKt.transformToNearbyShipsAndWorld(level, origX,
                     origY, origZ, 2,
                     (x, y, z) -> {
-                        final BlockPos groundPos = BlockPos.containing(x, y, z);
+                        final BlockPos groundPos = new BlockPos(x, y, z);
                         final FluidState tempFluidState = original.call(finalLevel, groundPos);
                         if (!tempFluidState.isEmpty()) { // Skip any empty results for the case of intersecting ships
                             fluidState[0] = tempFluidState;
@@ -58,7 +58,7 @@ public abstract class SwimNodeEvaluatorMixin extends NodeEvaluator {
     @WrapOperation(
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/BlockGetter;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"),
-        method = "getBlockPathType(Lnet/minecraft/world/level/BlockGetter;IIILnet/minecraft/world/entity/Mob;)Lnet/minecraft/world/level/pathfinder/BlockPathTypes;"
+        method = "getBlockPathType(Lnet/minecraft/world/level/BlockGetter;IIILnet/minecraft/world/entity/Mob;IIIZZ)Lnet/minecraft/world/level/pathfinder/BlockPathTypes;"
     )
     private BlockState getBlockStateRedirectPathType(BlockGetter instance, BlockPos blockPos,
         Operation<BlockState> original) {
@@ -72,7 +72,7 @@ public abstract class SwimNodeEvaluatorMixin extends NodeEvaluator {
             VSGameUtilsKt.transformToNearbyShipsAndWorld(level, origX,
                 origY, origZ, 1,
                 (x, y, z) -> {
-                    final BlockPos groundPos = BlockPos.containing(x, y, z);
+                    final BlockPos groundPos = new BlockPos(x, y, z);
                     final BlockState tempBlockState = original.call(level, groundPos);
                     if (!tempBlockState.isAir()) { // Skip any empty results for the case of intersecting ships
                         blockState[0] = tempBlockState;
@@ -85,7 +85,7 @@ public abstract class SwimNodeEvaluatorMixin extends NodeEvaluator {
     @WrapOperation(
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/BlockState;isPathfindable(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z"),
-        method = "getBlockPathType(Lnet/minecraft/world/level/BlockGetter;IIILnet/minecraft/world/entity/Mob;)Lnet/minecraft/world/level/pathfinder/BlockPathTypes;"
+        method = "getBlockPathType(Lnet/minecraft/world/level/BlockGetter;IIILnet/minecraft/world/entity/Mob;IIIZZ)Lnet/minecraft/world/level/pathfinder/BlockPathTypes;"
     )
     private boolean isPathFindableRedirectPathType(BlockState instance, BlockGetter blockGetter, BlockPos blockPos,
         PathComputationType pathComputationType, Operation<Boolean> original) {
@@ -105,7 +105,7 @@ public abstract class SwimNodeEvaluatorMixin extends NodeEvaluator {
                 VSGameUtilsKt.transformToNearbyShipsAndWorld(level, origX,
                     origY, origZ, 1,
                     (x, y, z) -> {
-                        final BlockPos groundPos = BlockPos.containing(x, y, z);
+                        final BlockPos groundPos = new BlockPos(x, y, z);
                         final boolean pathfindable =
                             original.call(instance, finalLevel, groundPos, pathComputationType);
                         if (pathfindable) { // Try to give a true result, not 100% accurate but method expects a single result
@@ -121,7 +121,7 @@ public abstract class SwimNodeEvaluatorMixin extends NodeEvaluator {
     @WrapOperation(
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/PathNavigationRegion;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"),
-        method = "findAcceptedNode"
+        method = "getNode(III)Lnet/minecraft/world/level/pathfinder/Node;"
     )
     private FluidState getFluidStateRedirectGetNode(final PathNavigationRegion instance, final BlockPos blockPos,
         final Operation<FluidState> getFluidState) {
@@ -135,7 +135,7 @@ public abstract class SwimNodeEvaluatorMixin extends NodeEvaluator {
                 VSGameUtilsKt.transformToNearbyShipsAndWorld(level, origX,
                     origY, origZ, 1,
                     (x, y, z) -> {
-                        final BlockPos groundPos = BlockPos.containing(x, y, z);
+                        final BlockPos groundPos = new BlockPos(x, y, z);
                         final FluidState tempFluidState = getFluidState.call(instance, groundPos);
                         if (!tempFluidState.isEmpty()) { // Skip any empty results for the case of intersecting ships
                             fluidState[0] = tempFluidState;

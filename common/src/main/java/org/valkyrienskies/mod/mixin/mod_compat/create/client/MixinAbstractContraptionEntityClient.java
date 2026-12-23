@@ -2,7 +2,8 @@ package org.valkyrienskies.mod.mixin.mod_compat.create.client;
 
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.Contraption;
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
+import com.jozufozu.flywheel.backend.Backend;
+import com.jozufozu.flywheel.backend.instancing.InstancedRenderDispatcher;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -37,11 +38,11 @@ public abstract class MixinAbstractContraptionEntityClient extends Entity implem
         at = @At("HEAD")
     )
     private void updateAnchor(CallbackInfo ci) {
-        if (VSGameUtilsKt.getShipManagingPos(level(), contraption.anchor) != VSGameUtilsKt.getShipManaging(this)) {
+        if (VSGameUtilsKt.getShipManagingPos(level, contraption.anchor) != VSGameUtilsKt.getShipManaging(this)) {
             this.contraption.anchor = this.blockPosition();
-            if(VisualizationManager.supportsVisualization(level())) {
-                VisualizationManager.get(level()).entities().queueRemove(this);
-                VisualizationManager.get(level()).entities().queueAdd(this);
+            if(level.isClientSide && Backend.canUseInstancing(level)) {
+                InstancedRenderDispatcher.getEntities(level).remove(this);
+                InstancedRenderDispatcher.getEntities(level).queueAdd(this);
             }
         }
     }

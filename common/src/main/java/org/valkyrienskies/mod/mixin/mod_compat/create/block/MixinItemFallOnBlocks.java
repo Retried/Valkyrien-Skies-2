@@ -39,12 +39,12 @@ public class MixinItemFallOnBlocks extends Block {
         at = @At("HEAD")
     )
     protected void findIfOnShip(BlockGetter worldIn, Entity entity, CallbackInfo ci, @Share("ship") LocalRef<Ship> ship) {
-        List<Vector3d> possiblePositions = VSGameUtilsKt.transformToNearbyShipsAndWorld(entity.level(), entity.getX(), entity.getY(), entity.getZ(), entity.getBoundingBox().getSize());
+        List<Vector3d> possiblePositions = VSGameUtilsKt.transformToNearbyShipsAndWorld(entity.level, entity.getX(), entity.getY(), entity.getZ(), entity.getBoundingBox().getSize());
         for (Vector3d tempPos : possiblePositions) {
-            BlockPos tempBlockPos = BlockPos.containing(tempPos.x, tempPos.y, tempPos.z);
+            BlockPos tempBlockPos = new BlockPos(tempPos.x, tempPos.y, tempPos.z);
             if(worldIn.getBlockState(tempBlockPos).is(((Block)this).getClass().cast(this))
                 || worldIn.getBlockState(tempBlockPos.below()).is(((Block)this).getClass().cast(this))) {
-                ship.set(VSGameUtilsKt.getShipManagingPos(entity.level(), tempPos));
+                ship.set(VSGameUtilsKt.getShipManagingPos(entity.level, tempPos));
                 break;
             }
         }
@@ -61,7 +61,7 @@ public class MixinItemFallOnBlocks extends Block {
     protected BlockPos redirectBlockPosition(final Entity entity, @Share("ship") LocalRef<Ship> ship) {
         if (ship.get() != null) {
             Vector3d posInShip = ship.get().getTransform().getWorldToShip().transformPosition(entity.getX(), entity.getY(), entity.getZ(), new Vector3d());
-            return BlockPos.containing(posInShip.x, posInShip.y, posInShip.z);
+            return new BlockPos(posInShip.x, posInShip.y, posInShip.z);
         } else return entity.blockPosition();
     }
 

@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common.item
 
+import org.valkyrienskies.mod.common.util.toMinecraft
 import net.minecraft.ChatFormatting
 import net.minecraft.core.particles.DustParticleOptions
 import net.minecraft.network.chat.Component
@@ -92,7 +93,7 @@ class ConnectionCheckerItem(
                         for (x in -1..1) for (y in -1..1) for (z in -1..1) {
                             repeat (1) {
                                 level.addParticle(
-                                    DustParticleOptions(color, 1f),
+                                    DustParticleOptions(color.toMinecraft(), 1f),
                                     true,
                                     blockPos.x.toDouble() + 0.5 + x * 0.5,
                                     blockPos.y.toDouble() + 0.5 + y * 0.5,

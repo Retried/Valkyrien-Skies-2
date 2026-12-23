@@ -18,22 +18,29 @@ plugins {
 }
 
 apply from: '../gradle-scripts/publish-curseforge.gradle'
+apply from: '../gradle-scripts/create-nested.gradle'
 
 architectury {
     platformSetupLoomIde()
     forge()
 }
 
+// This branch only targets Forge, and it is compiled as a single project. Mods for Forge 1.19.2 ship with SRG names,
+// which Loom can only remap in a Forge project; in a separate "common" project, mixins into e.g. Create could not
+// refer to any vanilla method that Create overrides. The common/ and forge/ folders are kept as they are upstream so
+// that changes from there can still be merged.
+def commonDir = rootProject.file("common")
+
 sourceSets {
     main {
-        resources {
-            srcDir "$buildDir/generated/resources"
-        }
+        java { srcDir "$commonDir/src/main/java" }
+        kotlin { srcDir "$commonDir/src/main/kotlin" }
+        resources { srcDir "$commonDir/src/main/resources" }
     }
 }
 
 loom {
-    accessWidenerPath = project(":common").loom.accessWidenerPath
+    accessWidenerPath = file("$commonDir/src/main/resources/valkyrienskies-common.accesswidener")
 
     forge {
         mixinConfig "valkyrienskies-common.mixins.json"
@@ -47,12 +54,8 @@ loom {
 }
 
 configurations {
-    common
     shadowCommon // Don't use shadow from the shadow plugin because we don't want IDEA to index this.
     core
-    compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    developmentForge.extendsFrom common
     compileClasspath.extendsFrom core
     forgeRuntimeLibrary.extendsFrom core
     shadowCommon.extendsFrom core
@@ -65,97 +68,22 @@ dependencies {
 
     forge "net.minecraftforge:forge:${rootProject.forge_version}"
 
-    common(project(path: ":common", configuration: "namedElements")) {
-        transitive = false
-    }
-    shadowCommon(project(path: ":common", configuration: "transformProductionForge")) {
-        transitive = false
-    }
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    compileOnly("com.google.guava:guava:31.1-jre")
 
-    //modCompileOnly("curse.maven:rubidium-574856:4024781")
-    modCompileOnly("maven.modrinth:embeddium:${embeddium_version}")
-
-    modRuntimeOnly("maven.modrinth:forge-config-screens:v8.0.2-1.20.1-Forge")
-
-    // Twilight Forest
-    modImplementation("teamtwilight:twilightforest:${twilightforest_version}:universal")
-
-    // CBC
-    //modRuntimeOnly("com.rbasamoyai:createbigcannons:${createbigcannons_version}+mc.${minecraft_version}-forge-build.250") { transitive = false }
-    //modRuntimeOnly("com.rbasamoyai:ritchiesprojectilelib:${rpl_version}+mc.${minecraft_version}-forge")
-
-
-    // Create compat
-    modImplementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
-    modImplementation("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")
-    modImplementation("curse.maven:vanillin-965702:6446560")
-    modCompileOnly("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}")
-    modRuntimeOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
-    modImplementation("com.tterrag.registrate:Registrate:${registrate_version}")
-
-    // Weather2 1.20.1
-    modImplementation("curse.maven:weather-storms-tornadoes-237746:5244118")
-    modImplementation("curse.maven:coroutil-237749:5096038")
-
-    // CC Tweaked
-    modRuntimeOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_tweaked_version}")
-
-    //modImplementation("curse.maven:vmp-forge-892037:4657678")
-
-    // OpenComputers 2: Reimagined
-    modCompileOnly("maven.modrinth:oc2r:${oc2r_version}")
-
-    // EMF compat
-    //todo: fix
-    modCompileOnly("maven.modrinth:entity-model-features:3.0.7-forge-1.20.1")
-    modCompileOnly("maven.modrinth:entitytexturefeatures:7.0.6-forge-1.20.1")
-
-    modCompileOnly("curse.maven:vista-1368607:7929283")
-
-    modCompileOnly("maven.modrinth:create-utilities:0.2.0+1.20.1")
-    modImplementation("teamreborn:energy:${energy_version}") {
-        transitive = false
-    }
-    // TIS-3d
-    modCompileOnly("maven.modrinth:tis3d:${tis3d_version}")
-
-    // Modular Routers
-    modCompileOnly("curse.maven:mr-250294:4696089")
-
-    // Modular Force Field System
-    modCompileOnly("maven.modrinth:mffs:5.1.18")
-
-    // Epic Fight
-    modCompileOnly("maven.modrinth:epic-fight:20.10.3")
-
-    // Dynmap
-    modCompileOnly("maven.modrinth:dynmap:${dynmap_version}")
-
-    // Hexcasting
-    modCompileOnly("at.petra-k.hexcasting:hexcasting-forge-${minecraft_version}:${hexcasting_version}") { transitive = false }
-
-    // HexTweaks
-    modCompileOnly("maven.modrinth:hextweaks:$hextweaks_version")
-
-    // Ephemera
-    modCompileOnly("maven.modrinth:ephemera:$ephemera_version")
-
-    // Hexal
-    modCompileOnly("ram.talia.hexal:hexal-forge-$minecraft_version:$hexal_version") { transitive = false }
-
-    // Integrated Dynamics
-    modCompileOnly("curse.maven:integrated-dynamics-236307:5297722")
-    modCompileOnly("curse.maven:cyclops-core-232758:5262063")
-    modCompileOnly("curse.maven:common-capabilities-247007:4987207")
-
-    // Very Many Players
-    //modCompileOnly("maven.modrinth:vmp-forge:0.2.0+beta.7.101+1.20.1")
-
-    // Mekanism
-    modImplementation ("maven.modrinth:mekanism:${mekanism_version}")
-
-    // Connectible Chains [Forge]
-    modImplementation("curse.maven:connectible-chains-forge-418514:6142294")
+    // Mod compat, compile only: test against real mods with a normal Forge install
+    modCompileOnly("retried:embeddium:${embeddium_version}")
+    modCompileOnly("retried:nvidium:${nvidium_version}")
+    modCompileOnly("teamtwilight:twilightforest:${twilightforest_version}:universal") { transitive = false }
+    modCompileOnly("maven.modrinth:create:${create_version}") { transitive = false }
+    createNestedJars().each { modCompileOnly(files(it)) }
+    modCompileOnly("maven.modrinth:cc-tweaked:${cc_tweaked_version}") { transitive = false }
+    modCompileOnly("maven.modrinth:moonlight:${moonlight_version}") { transitive = false }
+    modCompileOnly("maven.modrinth:modular-routers:${modular_routers_version}") { transitive = false }
+    modCompileOnly("maven.modrinth:integrated-dynamics:${integrated_dynamics_version}") { transitive = false }
+    modCompileOnly("maven.modrinth:cyclops-core:${cyclops_core_version}") { transitive = false }
+    modCompileOnly("maven.modrinth:common-capabilities:${common_capabilities_version}") { transitive = false }
+    modCompileOnly("maven.modrinth:mekanism:${mekanism_version}") { transitive = false }
 
     // Add Kotlin for Forge (3.12.0)
     forgeRuntimeLibrary("maven.modrinth:kotlin-for-forge:${kotlin_version}")
@@ -205,8 +133,9 @@ dependencies {
 
     forgeRuntimeLibrary include("javax.inject:javax.inject:1") { transitive = false }
 
-    // JOML for Math
-    forgeRuntimeLibrary include("org.joml:joml-primitives:1.10.0")
+    // JOML for Math. Minecraft only ships it from 1.19.3 on
+    forgeRuntimeLibrary include("org.joml:joml:1.10.5") { transitive = false }
+    forgeRuntimeLibrary include("org.joml:joml-primitives:1.10.0") { transitive = false }
 
     // Apache Commons Math for Linear Programming
     forgeRuntimeLibrary include("org.apache.commons:commons-math3:3.6.1") { transitive = false }
@@ -235,16 +164,7 @@ dependencies {
     // endregion
 }
 
-// Copy the VS common access widener to the generated resources folder
-def generatedResourcesDir = layout.buildDirectory.dir("generated/resources")
-
-tasks.register("copyAccessWidener", Copy) {
-    from(project(":common").file("src/main/resources/valkyrienskies-common.accesswidener"))
-    into(generatedResourcesDir)
-}
-
 processResources {
-    dependsOn("copyAccessWidener")
     inputs.property "version", project.version
 
     filesMatching("META-INF/mods.toml") {
@@ -253,8 +173,6 @@ processResources {
 }
 
 shadowJar {
-    exclude "fabric.mod.json"
-    exclude "architectury.common.json"
     // Exclude dummy Optifine classes
     exclude "net/optifine/**"
 
@@ -277,11 +195,7 @@ jar {
 }
 
 sourcesJar {
-    dependsOn("copyAccessWidener")
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    def commonSources = project(":common").sourcesJar
-    dependsOn commonSources
-    from commonSources.archiveFile.map { zipTree(it) }
 }
 
 components.java {
@@ -303,4 +217,10 @@ publishing {
             from components.java
         }
     }
+}
+
+// Methods that mods add themselves are not in the mappings. The mixin processor reports them as errors, although their
+// names need no remapping. A mixin that really has no target still fails when it is applied.
+compileJava {
+    options.compilerArgs += ["-AMSG_NO_OBFDATA_FOR_TARGET=warning"]
 }

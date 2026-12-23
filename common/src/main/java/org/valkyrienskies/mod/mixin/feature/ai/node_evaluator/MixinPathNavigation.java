@@ -50,7 +50,7 @@ public class MixinPathNavigation {
             if (ship == null) continue;
             Vector3dc upVector = ship.getTransform().getShipToWorld().transformDirection(VectorConversionsMCKt.toJOMLD(Direction.UP.getNormal())).normalize();
             Direction closestDirection = Direction.getNearest(upVector.x(), upVector.y(), upVector.z()).getOpposite();
-            BlockPos candidatePos = BlockPos.containing(ValkyrienSkies.toMinecraft(candidate)).relative(closestDirection);
+            BlockPos candidatePos = new BlockPos(ValkyrienSkies.toMinecraft(candidate)).relative(closestDirection);
             BlockState candidateState = original.call(instance, candidatePos);
             if (candidateState.isSolidRender(instance, candidatePos)) {
                 return candidateState;

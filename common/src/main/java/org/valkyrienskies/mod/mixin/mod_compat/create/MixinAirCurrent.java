@@ -211,7 +211,7 @@ public abstract class MixinAirCurrent {
         this.segments.clear();
         final Level level = this.source.getAirCurrentWorld();
         final BlockPos start = this.source.getAirCurrentPos();
-        final Vec3 startCenter = start.getCenter();
+        final Vec3 startCenter = Vec3.atCenterOf(start);
         // do not assume this to be null, might be modified by another mixin ;)
         FanProcessingType type = initTypeRef.get();
         AdvancedAirCurrentSegment currentSegment = new AdvancedAirCurrentSegment();
@@ -271,10 +271,10 @@ public abstract class MixinAirCurrent {
         if (ship == null || VSEntityManager.INSTANCE.getHandler(instance) instanceof DefaultShipyardEntityHandler) {
             return result;
         }
-        Vector3dc sourcePos = VectorConversionsMCKt.toJOML(source.getAirCurrentPos().getCenter());
+        Vector3dc sourcePos = VectorConversionsMCKt.toJOML(Vec3.atCenterOf(source.getAirCurrentPos()));
         Vector3dc naiveEntityPos = ship.getWorldToShip().transformPosition(VectorConversionsMCKt.toJOML(result));
 
-        Vector3dc distanceFromSource = VectorConversionsMCKt.toJOML(source.getAirCurrentPos().getCenter()).sub(naiveEntityPos);
+        Vector3dc distanceFromSource = VectorConversionsMCKt.toJOML(Vec3.atCenterOf(source.getAirCurrentPos())).sub(naiveEntityPos);
         Vector3dc adjustedEntityPos = sourcePos.sub(
             distanceFromSource.div(this.shipScale, new Vector3d()),
             new Vector3d()
@@ -349,7 +349,7 @@ public abstract class MixinAirCurrent {
         this.affectedItemHandlers.clear();
         final Level level = this.source.getAirCurrentWorld();
         final BlockPos start = this.source.getAirCurrentPos();
-        final Vec3 startCenter = start.getCenter();
+        final Vec3 startCenter = Vec3.atCenterOf(start);
 
         final List<AdvancedBlockWalker.BlockPosWithDistance> datas = new ArrayList<>();
 

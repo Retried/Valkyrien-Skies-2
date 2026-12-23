@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.mixin.feature.world_weather;
 
+import net.minecraft.world.phys.Vec3;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -37,8 +38,8 @@ public class MixinLevelRenderer {
         weatherSurfaceLookupPos.set(null);
         if (levelReader instanceof Level level) {
             final BlockPos vanillaHeight = original.call(levelReader, types, pos);
-            final BlockPos worldHeight = BlockPos.containing(
-                CompatUtil.INSTANCE.toSameSpaceAs(level, vanillaHeight.getCenter(), (Ship) null, null)
+            final BlockPos worldHeight = new BlockPos(
+                CompatUtil.INSTANCE.toSameSpaceAs(level, Vec3.atCenterOf(vanillaHeight), (Ship) null, null)
             );
             final BlockHitResult shipSurfaceHit =
                 CompatUtil.INSTANCE.getShipHeightmapHitAboveWorldHeight(level, types, worldHeight);

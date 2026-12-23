@@ -37,7 +37,7 @@ public abstract class MixinPlayer implements IEntityDraggingInformationProvider 
         final CallbackInfoReturnable<Vec3> callbackInfoReturnable) {
         if (getDraggingInformation().isEntityBeingDraggedByAShip() && getDraggingInformation().getLastShipStoodOn() != null && getDraggingInformation().getTicksSinceStoodOnShip() < 1) {
             Player player = (Player) (Object) this;
-            Level level = player.level();
+            Level level = player.level;
             if (level != null ) { // && level.isClientSide) {
                 ShipWorld shipWorld = VSGameUtilsKt.getShipObjectWorld(level);
                 if (shipWorld == null) {

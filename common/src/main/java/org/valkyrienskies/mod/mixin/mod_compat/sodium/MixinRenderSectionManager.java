@@ -2,13 +2,18 @@ package org.valkyrienskies.mod.mixin.mod_compat.sodium;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import me.jellysquid.mods.sodium.client.gl.device.CommandList;
+import me.jellysquid.mods.sodium.client.gl.device.RenderDevice;
+import me.jellysquid.mods.sodium.client.render.chunk.ChunkRenderer;
 import me.jellysquid.mods.sodium.client.render.chunk.ChunkUpdateType;
+import me.jellysquid.mods.sodium.client.render.chunk.DefaultChunkRenderer;
 import me.jellysquid.mods.sodium.client.render.chunk.RenderSection;
 import me.jellysquid.mods.sodium.client.render.chunk.RenderSectionManager;
 import me.jellysquid.mods.sodium.client.render.chunk.lists.SortedRenderLists;
@@ -28,6 +33,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.valkyrienskies.core.api.ships.ClientShip;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
+import org.valkyrienskies.mod.compat.NvidiumCompat;
 import org.valkyrienskies.mod.mixinducks.mod_compat.sodium.RenderSectionManagerDuck;
 
 /**
@@ -66,11 +72,46 @@ public abstract class MixinRenderSectionManager implements RenderSectionManagerD
     private Map<ChunkUpdateType, ArrayDeque<RenderSection>> rebuildLists;
 
     @Shadow
+    @Final
+    private ChunkRenderer chunkRenderer;
+
+    @Shadow
     public abstract void tickVisibleRenders();
 
-    @Inject(at = @At("TAIL"), method = "createTerrainRenderList")
+    @Unique
+    private ChunkRenderer vs$shipChunkRenderer;
+
+    @Override
+    public ChunkRenderer vs$getShipChunkRenderer() {
+        if (!NvidiumCompat.isNvidiumVertexType(this.chunkRenderer.getVertexType())) {
+            return this.chunkRenderer;
+        }
+        // Sodium's renderer was created for Nvidium's vertex format and cannot draw anything
+        if (this.vs$shipChunkRenderer == null) {
+            this.vs$shipChunkRenderer =
+                new DefaultChunkRenderer(RenderDevice.INSTANCE, NvidiumCompat.getShipVertexType());
+        }
+        return this.vs$shipChunkRenderer;
+    }
+
+    @Inject(at = @At("TAIL"), method = "destroy")
+    private void destroyShipChunkRenderer(final CallbackInfo ci) {
+        if (this.vs$shipChunkRenderer != null) {
+            try (CommandList commandList = RenderDevice.INSTANCE.createCommandList()) {
+                this.vs$shipChunkRenderer.delete(commandList);
+            }
+            this.vs$shipChunkRenderer = null;
+        }
+    }
+
+    /**
+     * RETURN and not TAIL, because Embeddium returns early when its asynchronous occlusion culling is on. In that case
+     * the lists of the previous call may still be there, too.
+     */
+    @Inject(at = @At("RETURN"), method = "createTerrainRenderList")
     private void afterIterateChunks(final Camera camera, final Viewport viewport, final int frame,
         final boolean spectator, final CallbackInfo ci) {
+        shipRenderLists.clear();
         for (final ClientShip ship : VSGameUtilsKt.getShipObjectWorld(Minecraft.getInstance()).getLoadedShips()) {
             final VisibleChunkCollector collector = new VisibleChunkCollector(frame);
 
@@ -103,7 +144,7 @@ public abstract class MixinRenderSectionManager implements RenderSectionManagerD
         }
         this.rebuildLists.forEach(
             (type, rebuildLists) -> {
-                final List<RenderSection> rebuildSorted = new ArrayList<>(rebuildLists);
+                final List<RenderSection> rebuildSorted = new ArrayList<>(new ReferenceLinkedOpenHashSet<>(rebuildLists));
                 rebuildSorted.sort(Comparator.comparingDouble(section -> section.getSquaredDistance(camera.getBlockPosition())));
                 rebuildLists.clear();
                 rebuildLists.addAll(rebuildSorted);

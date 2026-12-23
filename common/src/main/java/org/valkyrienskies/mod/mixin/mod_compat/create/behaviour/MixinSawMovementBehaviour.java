@@ -29,6 +29,6 @@ public abstract class MixinSawMovementBehaviour extends BlockBreakingMovementBeh
         }
         if (cutTreeShip != null) cutTreeShip.getShipToWorld().transformPosition(treePos);
         if (sawShip != null) sawShip.getWorldToShip().transformPosition(treePos);
-        original.call(context, BlockPos.containing(treePos.x, treePos.y, treePos.z), stack);
+        original.call(context, new BlockPos(treePos.x, treePos.y, treePos.z), stack);
     }
 }

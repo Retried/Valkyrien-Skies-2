@@ -4,12 +4,10 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import java.util.function.BiConsumer;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
@@ -23,7 +21,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -64,7 +61,7 @@ public abstract class MixinEntity {
     private Object2ObjectMap<?,?> valkyrienskies$interimCalcs = null;
 
     @Shadow
-    public abstract void updateFluidHeightAndDoFluidPushing(Predicate<FluidState> par1);
+    public abstract void updateFluidHeightAndDoFluidPushing();
 
     @Shadow
     private FluidType forgeFluidTypeOnEyes;
@@ -79,7 +76,7 @@ public abstract class MixinEntity {
 
     //IDE may show error, ignore its valid mixin
     @ModifyVariable(
-        method = "updateFluidHeightAndDoFluidPushing(Ljava/util/function/Predicate;)V",
+        method = "updateFluidHeightAndDoFluidPushing()V",
         at = @At(value = "STORE"),
         remap = false
     )
@@ -91,7 +88,7 @@ public abstract class MixinEntity {
     }
 
     @Redirect(
-        method = "updateFluidHeightAndDoFluidPushing(Ljava/util/function/Predicate;)V",
+        method = "updateFluidHeightAndDoFluidPushing()V",
         at = @At(value = "NEW", target = "(I)Lit/unimi/dsi/fastutil/objects/Object2ObjectArrayMap;"),
         remap = false
     )
@@ -102,61 +99,30 @@ public abstract class MixinEntity {
         return (Object2ObjectArrayMap<?, ?>) (valkyrienskies$interimCalcs = new Object2ObjectArrayMap<>(capacity));
     }
 
-    // From Forge 47.4.15, the map used in forEach is only instantiated if a world fluid collision was found.
-    // This makes forEach, which we mixin for the purpose of re-running the method again, never trigger.
-    // We do not need it to be a valid map or anything, just whatever will get us through the null check.
-
-    // @ModifyConstant doesn't work on null constants despite supporting targeting ACONST_NULL opcode.
     @Inject(
-        method = "updateFluidHeightAndDoFluidPushing(Ljava/util/function/Predicate;)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;set(III)Lnet/minecraft/core/BlockPos$MutableBlockPos;"),
-        require = 0, // local not resolving with older Forge
-        remap = false
-    )
-    private void setInterimCalcInstance2(Predicate<FluidState> shouldUpdate, CallbackInfo ci,
-        @Local LocalRef<Object2ObjectArrayMap> interimCalcs
-    ) {
-        if (interimCalcs.get() == null) { // our special case for new Forge
-            if (inShipContext()) {
-                interimCalcs.set((Object2ObjectArrayMap) valkyrienskies$interimCalcs);
-            } else interimCalcs.set((Object2ObjectArrayMap) (valkyrienskies$interimCalcs = new Object2ObjectArrayMap<>()));
-        }
-    }
-
-    @Inject(
-        method = "updateFluidHeightAndDoFluidPushing(Ljava/util/function/Predicate;)V",
-        at = {
-            @At(value = "INVOKE",
-                target = "Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;forEach(Ljava/util/function/BiConsumer;)V"),
-            @At(value = "INVOKE",
-                target = "Lit/unimi/dsi/fastutil/objects/Object2ObjectArrayMap;forEach(Ljava/util/function/BiConsumer;)V")
-        },
-        require = 1,
+        method = "updateFluidHeightAndDoFluidPushing()V",
+        at = @At(value = "INVOKE",
+            target = "Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;forEach(Ljava/util/function/BiConsumer;)V"),
         remap = false,
         cancellable = true
     )
-    private void shouldProcessPush(Predicate<FluidState> shouldUpdate, CallbackInfo ci) {
+    private void shouldProcessPush(CallbackInfo ci) {
         if (inShipContext()) {
             ci.cancel();
         }
     }
 
     @WrapOperation(
-        method = "updateFluidHeightAndDoFluidPushing(Ljava/util/function/Predicate;)V",
-        at = {
-            @At(value = "INVOKE",
-                target = "Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;forEach(Ljava/util/function/BiConsumer;)V"),
-            @At(value = "INVOKE",
-                target = "Lit/unimi/dsi/fastutil/objects/Object2ObjectArrayMap;forEach(Ljava/util/function/BiConsumer;)V")
-        },
-        require = 1,
+        method = "updateFluidHeightAndDoFluidPushing()V",
+        at = @At(value = "INVOKE",
+            target = "Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;forEach(Ljava/util/function/BiConsumer;)V"),
         remap = false
     )
-    private void collectShipFluidPush(@Coerce Object2ObjectMap instance, BiConsumer consumer, Operation<Void> original,
-        @Local(ordinal = 0, argsOnly = true) Predicate<FluidState> shouldUpdate, @Local AABB aabb) {
+    private void collectShipFluidPush(Object2ObjectMap instance, BiConsumer consumer, Operation<Void> original,
+        @Local AABB aabb) {
         VSGameUtilsKt.transformFromWorldToNearbyShips(level, aabb, (shipAabb) -> {
             valkyrienskies$fluidPushAABB = shipAabb; // enable ship context
-            this.updateFluidHeightAndDoFluidPushing(shouldUpdate); //recall in the ship context
+            this.updateFluidHeightAndDoFluidPushing(); //recall in the ship context
         });
         valkyrienskies$fluidPushAABB = null;
         valkyrienskies$interimCalcs = null;
@@ -188,7 +154,7 @@ public abstract class MixinEntity {
 
             VSGameUtilsKt.transformToNearbyShipsAndWorld(this.level, origX, origY, origZ, this.bb.getSize(),
                 (x, y, z) -> {
-                    fluidState[0] = getFluidState.call(level, BlockPos.containing(x, y, z));
+                    fluidState[0] = getFluidState.call(level, new BlockPos(x, y, z));
                 });
             isShipWater = true;
         }

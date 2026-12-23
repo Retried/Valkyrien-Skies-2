@@ -1,0 +1,17 @@
+// Create for 1.19.2 is no longer on a Maven with its "slim" jar, so Flywheel and Registrate are taken out of the
+// release jar, where Create ships them. That also guarantees the exact versions players run.
+ext.createNestedJars = {
+    def createJar = configurations.detachedConfiguration(
+        dependencies.create("maven.modrinth:create:${create_version}")
+    ).with { transitive = false; it }.singleFile
+    def outDir = new File(rootDir, ".gradle/create-nested/${create_version}")
+    if (!outDir.isDirectory()) {
+        copy {
+            from(zipTree(createJar)) { include "META-INF/jarjar/*.jar" }
+            into(outDir)
+            eachFile { it.path = it.name }
+            includeEmptyDirs = false
+        }
+    }
+    return fileTree(outDir) { include "*.jar" }.files.sort()
+}

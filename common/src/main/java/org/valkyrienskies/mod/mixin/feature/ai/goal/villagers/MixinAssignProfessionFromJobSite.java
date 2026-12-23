@@ -13,12 +13,11 @@ import org.valkyrienskies.mod.common.VSGameUtilsKt;
 
 @Mixin(AssignProfessionFromJobSite.class)
 public class MixinAssignProfessionFromJobSite {
-    @WrapOperation(method = "method_46890(Lnet/minecraft/world/entity/ai/behavior/declarative/BehaviorBuilder$Instance;Lnet/minecraft/world/entity/ai/behavior/declarative/MemoryAccessor;Lnet/minecraft/world/entity/ai/behavior/declarative/MemoryAccessor;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/npc/Villager;J)Z", at = @At(
+    @WrapOperation(method = "checkExtraStartConditions(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/npc/Villager;)Z", at = @At(
         value = "INVOKE",
         target = "Lnet/minecraft/core/BlockPos;closerToCenterThan(Lnet/minecraft/core/Position;D)Z"))
-    private static boolean onCloserToCenterThan(BlockPos instance, Position position, double v,
-        Operation<Boolean> original, @Local
-        Villager villager) {
-        return original.call(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(villager.level(), instance)), position, v);
+    private boolean onCloserToCenterThan(BlockPos instance, Position position, double v,
+        Operation<Boolean> original, @Local(argsOnly = true) Villager villager) {
+        return original.call(new BlockPos(VSGameUtilsKt.toWorldCoordinates(villager.level, instance)), position, v);
     }
 }

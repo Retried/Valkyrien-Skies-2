@@ -86,22 +86,22 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
                 boolean isInSealedArea = false;
 
                 if (!isInSealedArea) {
-                    if (relativePosition != Vec3.ZERO && VSGameUtilsKt.isBlockInShipyard(level, BlockPos.containing(relativePosition))) {
-                        if (BlockPos.containing(relativePosition).equals(vs$lastCheckedSealedPos)) {
+                    if (relativePosition != Vec3.ZERO && VSGameUtilsKt.isBlockInShipyard(level, new BlockPos(relativePosition))) {
+                        if (new BlockPos(relativePosition).equals(vs$lastCheckedSealedPos)) {
                             isInSealedArea = vs$isInSealedArea();
                         } else {
                             isInSealedArea = VSGameUtilsKt.isPositionSealed(level,
-                                BlockPos.containing(relativePosition));
-                            vs$lastCheckedSealedPos = BlockPos.containing(relativePosition);
+                                new BlockPos(relativePosition));
+                            vs$lastCheckedSealedPos = new BlockPos(relativePosition);
                         }
                     } else {
-                        if (!VSGameUtilsKt.isBlockInShipyard(level, BlockPos.containing(relativePosition))) {
+                        if (!VSGameUtilsKt.isBlockInShipyard(level, new BlockPos(relativePosition))) {
                             // find overlapping ships
                             ShipWorld shipWorld = VSGameUtilsKt.getShipObjectWorld(level);
                             for (Ship ship : shipWorld.getAllShips().getIntersecting(VectorConversionsMCKt.toJOML(entity.getBoundingBox().inflate(1.0)), VSGameUtilsKt.getDimensionId(level))) {
                                 relativePosition = VectorConversionsMCKt.toMinecraft(ship.getWorldToShip().transformPosition(VectorConversionsMCKt.toJOML(entity.position()), new Vector3d()));
-                                if (VSGameUtilsKt.isPositionSealed(level, BlockPos.containing(relativePosition))) {
-                                    vs$lastCheckedSealedPos = BlockPos.containing(relativePosition);
+                                if (VSGameUtilsKt.isPositionSealed(level, new BlockPos(relativePosition))) {
+                                    vs$lastCheckedSealedPos = new BlockPos(relativePosition);
                                     isInSealedArea = true;
                                     break;
                                 }
@@ -171,8 +171,8 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
     @Unique
     private void originalCheckInside(final AABBd aABB) {
         final Entity self = Entity.class.cast(this);
-        final BlockPos blockPos = BlockPos.containing(aABB.minX + 0.001, aABB.minY + 0.001, aABB.minZ + 0.001);
-        final BlockPos blockPos2 = BlockPos.containing(aABB.maxX - 0.001, aABB.maxY - 0.001, aABB.maxZ - 0.001);
+        final BlockPos blockPos = new BlockPos(aABB.minX + 0.001, aABB.minY + 0.001, aABB.minZ + 0.001);
+        final BlockPos blockPos2 = new BlockPos(aABB.maxX - 0.001, aABB.maxY - 0.001, aABB.maxZ - 0.001);
         final BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
         if (this.level.hasChunksAt(blockPos, blockPos2)) {
             for (int i = blockPos.getX(); i <= blockPos2.getX(); ++i) {

@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common.block
 
+import net.minecraft.world.level.material.Material
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction.DOWN
 import net.minecraft.core.Direction.EAST
@@ -51,7 +52,7 @@ import kotlin.math.roundToInt
 
 object TestHingeBlock :
     DirectionalBlock(
-        Properties.of().strength(10.0f, 1200.0f).sound(SoundType.METAL)
+        Properties.of(Material.METAL).strength(10.0f, 1200.0f).sound(SoundType.METAL)
     ), EntityBlock, ICopyableBlock {
 
     private val EAST_AABB = box(0.0, 0.0, 0.0, 8.0, 16.0, 16.0)

@@ -2,10 +2,9 @@ package org.valkyrienskies.mod.mixin.mod_compat.create.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.schematics.client.SchematicTransformation;
-import dev.engine_room.flywheel.lib.transform.PoseTransformStack;
-import dev.engine_room.flywheel.lib.transform.Translate;
-import net.createmod.catnip.animation.AnimationTickHolder;
-import net.createmod.catnip.math.VecHelper;
+import com.jozufozu.flywheel.util.transform.TransformStack;
+import com.simibubi.create.foundation.utility.AnimationTickHolder;
+import com.simibubi.create.foundation.utility.VecHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -37,13 +36,13 @@ public abstract class MixinSchematicTransformation {
         method = {"applyTransformations(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/phys/Vec3;)V"},
         at = @At(
             value = "INVOKE",
-            target = "Ldev/engine_room/flywheel/lib/transform/PoseTransformStack;translate(Lnet/minecraft/world/phys/Vec3;)Ldev/engine_room/flywheel/lib/transform/Translate;",
+            target = "Lcom/jozufozu/flywheel/util/transform/TransformStack;translate(Lnet/minecraft/world/phys/Vec3;)Ljava/lang/Object;",
             ordinal = 0
         ),
         require = 0
     )
-    private Translate<?> redirectTranslate(PoseTransformStack instance, Vec3 orig) {
-        PoseStack ms = instance.unwrap();
+    private Object redirectTranslate(TransformStack instance, Vec3 orig) {
+        PoseStack ms = (PoseStack) instance;
         Ship ship = VSGameUtilsKt.getLoadedShipManagingPos(Minecraft.getInstance().level, target.getX(), target.getY(), target.getZ());
 
         if (ship != null) {

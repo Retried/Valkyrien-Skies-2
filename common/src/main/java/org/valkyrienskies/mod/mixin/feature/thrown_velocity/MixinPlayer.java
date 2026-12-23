@@ -34,7 +34,7 @@ public abstract class MixinPlayer extends LivingEntity {
         Ship ship = VSGameUtilsKt.getShipMountedTo(this);
         EntityDraggingInformation info = ((IEntityDraggingInformationProvider)this).getDraggingInformation();
         if (ship == null && info.isEntityBeingDraggedByAShip()) {
-            ship = ValkyrienSkies.getShipById(level(), info.getLastShipStoodOn());
+            ship = ValkyrienSkies.getShipById(level, info.getLastShipStoodOn());
         }
         ((IEntityDraggingInformationProvider)result).vs$dragImmediately(ship);
     }

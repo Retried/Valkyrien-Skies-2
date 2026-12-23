@@ -1,6 +1,7 @@
 @file:JvmName("ValkyrienSkies")
 package org.valkyrienskies.mod.api
 
+import org.valkyrienskies.mod.common.util.toMinecraft
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
@@ -138,12 +139,12 @@ fun Level?.getShipManagingBlock(v: Position?): Ship? =
 
 /**
  * Convenience function for
- * `entity.level().getShipManagingBlock(entity.position())`.
+ * `entity.level.getShipManagingBlock(entity.position())`.
  *
  * @see getShipManagingBlock
  */
 fun Entity?.getShipManagingEntity(): Ship? =
-    this?.level()?.getShipManagingBlock(position())
+    this?.level?.getShipManagingBlock(position())
 
 /**
  * If both endpoints of the given [aabb] are in the same ship, transform them
@@ -579,10 +580,7 @@ fun Matrix4dc.transformPosition(v: Position): Vec3 {
 // }
 
 fun PoseStack.multiply(modelTransform: Matrix4dc) = also {
-    val last = last()
-    val modelTransformF = modelTransform.toFloat()
-    val newPose: Matrix4fc = Matrix4f(last.pose()).mul(modelTransformF)
-    last.pose().set(newPose)
+    last().pose().multiply(modelTransform.toMinecraft())
 }
 
 fun Vec3i.toJOML() = Vector3i().set(this)

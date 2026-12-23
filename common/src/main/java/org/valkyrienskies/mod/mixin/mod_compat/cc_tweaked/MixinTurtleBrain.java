@@ -1,6 +1,6 @@
 package org.valkyrienskies.mod.mixin.mod_compat.cc_tweaked;
 
-import dan200.computercraft.shared.turtle.blocks.TurtleBlockEntity;
+import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 import dan200.computercraft.shared.turtle.core.TurtleBrain;
 
 import net.minecraft.core.BlockPos;
@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(value = TurtleBrain.class, priority = 2000)
 public abstract class MixinTurtleBrain {
     @Shadow(remap = false)
-    public abstract TurtleBlockEntity getOwner();
+    public abstract TileTurtle getOwner();
 
     @Shadow
     public abstract Level getLevel();
@@ -42,7 +42,7 @@ public abstract class MixinTurtleBrain {
        index = 2
     )
     private BlockPos teleportTo$modify$blockPos(final BlockPos pos) {
-        final TurtleBlockEntity owner = getOwner();
+        final TileTurtle owner = getOwner();
         final BlockPos oldPos = ((BlockEntity) (owner)).getBlockPos();
         final Level world = getLevel();
 
@@ -62,6 +62,6 @@ public abstract class MixinTurtleBrain {
             return pos;
         }
         final Vector3d worldPos = VSGameUtilsKt.toWorldCoordinates(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-        return BlockPos.containing(worldPos.x, worldPos.y, worldPos.z);
+        return new BlockPos(worldPos.x, worldPos.y, worldPos.z);
     }
 }

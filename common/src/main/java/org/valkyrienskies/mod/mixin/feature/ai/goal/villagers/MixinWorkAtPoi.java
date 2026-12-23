@@ -17,13 +17,13 @@ public class MixinWorkAtPoi {
         value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;closerToCenterThan(Lnet/minecraft/core/Position;D)Z"))
     private boolean onCloserToCenterThan(BlockPos instance, Position position, double v, Operation<Boolean> original, @Local
         Villager villager) {
-        return original.call(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(villager.level(), instance)), position, v);
+        return original.call(new BlockPos(VSGameUtilsKt.toWorldCoordinates(villager.level, instance)), position, v);
     }
     @WrapOperation(method = "checkExtraStartConditions(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/npc/Villager;)Z", at = @At(
         value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;closerToCenterThan(Lnet/minecraft/core/Position;D)Z"
     ))
     private boolean onCloserToCenterThan2(BlockPos instance, Position position, double v, Operation<Boolean> original, @Local
     Villager villager) {
-        return original.call(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(villager.level(), instance)), position, v);
+        return original.call(new BlockPos(VSGameUtilsKt.toWorldCoordinates(villager.level, instance)), position, v);
     }
 }

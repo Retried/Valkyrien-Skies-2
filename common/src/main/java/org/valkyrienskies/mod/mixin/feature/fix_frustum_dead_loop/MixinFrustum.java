@@ -16,7 +16,7 @@ public class MixinFrustum {
     // a check to make sure it doesn't get stuck in a dead loop, max of 10 is arbitrary except it doesn't seem to get called in
     // normal gameplay
     @Inject(method = "offsetToFullyIncludeCameraCube", at = @At(value = "INVOKE",
-        target = "Lorg/joml/FrustumIntersection;intersectAab(FFFFFF)I"), cancellable = true)
+        target = "Lnet/minecraft/client/renderer/culling/Frustum;cubeCompletelyInFrustum(FFFFFF)Z"), cancellable = true)
     private void checkIfItsExceeded(int i, CallbackInfoReturnable<Frustum> cir) {
         if (vs$loopCount > 10) {
             cir.setReturnValue((Frustum) (Object) this); // put a breakpoint here if you want to see when this happens

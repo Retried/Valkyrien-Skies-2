@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.valkyrienskies.core.api.ships.ClientShip;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
+import org.valkyrienskies.mod.common.util.Minecraft1192Compat;
 
 @Mixin(EntityRenderer.class)
 public class MixinEntityRenderer {
@@ -23,15 +24,15 @@ public class MixinEntityRenderer {
         method = "Lnet/minecraft/client/renderer/entity/EntityRenderer;renderNameTag(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"
+            target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V"
         )
     )
-    void revertShipRotation(PoseStack matrices, float f, float g, float h, Operation<Void> original,
+    void revertShipRotation(PoseStack matrices, double f, double g, double h, Operation<Void> original,
         @Local(argsOnly = true) Entity entity) {
         original.call(matrices, f, g, h);
-        final ClientShip ship = (ClientShip)VSGameUtilsKt.getLoadedShipManagingPos(entity.level(), entity.blockPosition());
+        final ClientShip ship = (ClientShip)VSGameUtilsKt.getLoadedShipManagingPos(entity.level, entity.blockPosition());
         if (ship != null) {
-            matrices.mulPose(new Quaternionf(ship.getRenderTransform().getShipToWorldRotation()).invert());
+            Minecraft1192Compat.mulPose(matrices, new Quaternionf(ship.getRenderTransform().getShipToWorldRotation()).invert());
         }
     }
 }

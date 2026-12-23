@@ -1,11 +1,12 @@
 package org.valkyrienskies.mod.common.config
 
+import org.valkyrienskies.mod.common.util.isSolid
+import org.valkyrienskies.mod.common.util.liquid
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderSet
-import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.core.registries.Registries
+import net.minecraft.core.Registry
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
@@ -62,7 +63,7 @@ object MassDatapackResolver : BlockStateInfoProvider {
         get() = 100
 
     override fun getBlockStateMass(blockState: BlockState): Double? =
-        map[BuiltInRegistries.BLOCK.getKey(blockState.block)]?.mass
+        map[Registry.BLOCK.getKey(blockState.block)]?.mass
 
     override fun getBlockStateType(blockState: BlockState): VsiBlockType? {
         val vsState = mcBlockStateToVs[blockState] ?: return null
@@ -101,7 +102,7 @@ object MassDatapackResolver : BlockStateInfoProvider {
             VSGameEvents.tagsAreLoaded.on { _, _ ->
                 tags.forEach { tagInfo ->
                     val tag: Optional<HolderSet.Named<Block>>? =
-                        BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, tagInfo.id))
+                        Registry.BLOCK.getTag(TagKey.create(Registry.BLOCK_REGISTRY, tagInfo.id))
                     if (tag != null) {
 
                         if (!tag.isPresent) {
@@ -112,7 +113,7 @@ object MassDatapackResolver : BlockStateInfoProvider {
                         tag.get().forEach {
                             add(
                                 VSBlockStateInfo(
-                                    BuiltInRegistries.BLOCK.getKey(it.value()), tagInfo.priority, tagInfo.mass, tagInfo.friction,
+                                    Registry.BLOCK.getKey(it.value()), tagInfo.priority, tagInfo.mass, tagInfo.friction,
                                     tagInfo.elasticity, tagInfo.type, tagInfo.noCollisionOverride
                                 )
                             )
@@ -371,7 +372,7 @@ object MassDatapackResolver : BlockStateInfoProvider {
                 vsBlockState = vsCore.blockTypes.airState
             } else {
                 vsBlockState = if (blockState.liquid()) { //TODO: This is also deprecated. I could check if the blockState is wet and not waterlogged but couldn't be sure if that's what this is for.
-                    VsiBlockState(null, getFluidState(blockState.fluidState, map[BuiltInRegistries.BLOCK.getKey(blockState.block)], true))
+                    VsiBlockState(null, getFluidState(blockState.fluidState, map[Registry.BLOCK.getKey(blockState.block)], true))
                 } else {
                     val voxelShape: VoxelShape
                     if (blockState.isSolid) {
@@ -394,7 +395,7 @@ object MassDatapackResolver : BlockStateInfoProvider {
                         generated ?: fullBlockCollisionShape
                     }
 
-                    val vsBlockStateInfo = map[BuiltInRegistries.BLOCK.getKey(blockState.block)]
+                    val vsBlockStateInfo = map[Registry.BLOCK.getKey(blockState.block)]
 
                     // If overrideNoCollision is set to true in datapack, force it to have no collision shape
                     if (vsBlockStateInfo?.noCollisionOverride ?: false) {

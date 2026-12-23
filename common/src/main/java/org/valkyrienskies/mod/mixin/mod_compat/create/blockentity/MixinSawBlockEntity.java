@@ -39,6 +39,6 @@ public abstract class MixinSawBlockEntity extends BlockBreakingKineticBlockEntit
         if (shipTree != null) {
             shipTree.getWorldToShip().transformPosition(sawWorldPos);
         }
-        return subtract.call(breakingPos, BlockPos.containing(sawWorldPos.x, sawWorldPos.y, sawWorldPos.z));
+        return subtract.call(breakingPos, new BlockPos(sawWorldPos.x, sawWorldPos.y, sawWorldPos.z));
     }
 }

@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common.world
 
+import org.valkyrienskies.mod.common.util.toVector3f
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.util.Mth
@@ -43,7 +44,7 @@ fun Level.clipIncludeShips(
 ): BlockHitResult {
     val vanillaHit = if(skipWorld) {
         val line = ctx.to.subtract(ctx.from)
-        BlockHitResult.miss(ctx.to, Direction.getNearest(line.x, line.y, line.z), BlockPos.containing(ctx.to))
+        BlockHitResult.miss(ctx.to, Direction.getNearest(line.x, line.y, line.z), BlockPos(ctx.to))
     } else vanillaClip(ctx)
 
     if (shipObjectWorld == null) {
@@ -141,7 +142,7 @@ private fun Level.clip(context: ClipContext, realStart: Vec3, realEnd: Vec3): Bl
         }
     ) { raycastContext: ClipContext ->
         val vec3d = realStart.subtract(realEnd)
-        BlockHitResult.miss(realEnd, Direction.getNearest(vec3d.x, vec3d.y, vec3d.z), BlockPos.containing(realEnd))
+        BlockHitResult.miss(realEnd, Direction.getNearest(vec3d.x, vec3d.y, vec3d.z), BlockPos(realEnd))
     } as BlockHitResult
 }
 
@@ -308,6 +309,6 @@ fun BlockGetter.vanillaClip(context: ClipContext): BlockHitResult =
             val vec3 = ctx.from.subtract(ctx.to)
             BlockHitResult.miss(
                 ctx.to, Direction.getNearest(vec3.x, vec3.y, vec3.z),
-                BlockPos.containing(ctx.to)
+                BlockPos(ctx.to)
             )
-        })
+        })!!

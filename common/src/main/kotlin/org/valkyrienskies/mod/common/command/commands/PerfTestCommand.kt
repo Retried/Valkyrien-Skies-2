@@ -1,5 +1,7 @@
 package org.valkyrienskies.mod.common.command.commands
 
+import org.valkyrienskies.mod.common.util.center
+import org.valkyrienskies.mod.common.util.sendSuccess
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
@@ -125,7 +127,7 @@ object PerfTestCommand {
                                 val tempShipSet = mutableSetOf<BlockPos>()
                                 for (z in 0 until 3) {
                                     // Offset our center target by our current iteration coordinates
-                                    val pos = BlockPos.containing(target.center.add(x.toDouble(), y.toDouble(), z.toDouble()))
+                                    val pos = BlockPos(target.center.add(x.toDouble(), y.toDouble(), z.toDouble()))
 
                                     level.setBlock(pos, Blocks.OAK_PLANKS.defaultBlockState(), 3)
                                     tempShipSet.add(pos)
@@ -140,7 +142,7 @@ object PerfTestCommand {
 
                                 for (x in 0 until 3) {
                                     // Offset our center target by our current iteration coordinates
-                                    val pos = BlockPos.containing(target.center.add(x.toDouble(), y.toDouble(), z.toDouble()))
+                                    val pos = BlockPos(target.center.add(x.toDouble(), y.toDouble(), z.toDouble()))
 
                                     level.setBlock(pos, Blocks.OAK_PLANKS.defaultBlockState(), 3)
                                     tempShipSet.add(pos)

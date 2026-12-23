@@ -62,7 +62,7 @@ class AreaAssemblerItem(
                             val denseSet = DenseBlockPosSet()
                             BlockPos.betweenClosed(lowerCorner, upperCorner).forEach{ denseSet.add(it.toJOML()) }
                             val center = lowerCorner.toJOMLd().add(upperCorner.toJOMLd()).div(2.0)
-                            createNewShipWithBlocks(BlockPos.containing(center.toMinecraft()), denseSet, level)
+                            createNewShipWithBlocks(BlockPos(center.toMinecraft()), denseSet, level)
                         }
                         else {
                             ShipAssembler.assembleToShip(level, BlockPos.betweenClosed(lowerCorner, upperCorner).map{ it.mutable() }.toSet(), 1.0)

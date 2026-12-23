@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.spongepowered.asm.mixin.Mixin;
@@ -33,10 +33,11 @@ public class MixinChunkGenerator {
     @Inject(method = "createStructures", at = @At("HEAD"), cancellable = true)
     private void vs$skipCreateStructuresInShipyard(
         RegistryAccess registryAccess,
-        ChunkGeneratorStructureState chunkGeneratorStructureState,
+        RandomState randomState,
         StructureManager structureManager,
         ChunkAccess chunkAccess,
         StructureTemplateManager structureTemplateManager,
+        long seed,
         CallbackInfo ci
     ) {
         if (VS2ChunkAllocator.INSTANCE.isChunkInShipyardCompanion(chunkAccess.getPos().x, chunkAccess.getPos().z)) {

@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.mixin.mod_compat.create.client.gui.menu;
 
+import net.minecraft.world.phys.Vec3;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.equipment.clipboard.ClipboardScreen;
@@ -35,7 +36,7 @@ public class MixinClipboardScreen {
         // If we're on a ship, move the player pos to the shipyard before the distance check
         if (ship != null) {
 
-            Vector3d playerPosVec = VectorConversionsMCKt.toJOML(instance.getCenter());
+            Vector3d playerPosVec = VectorConversionsMCKt.toJOML(Vec3.atCenterOf(instance));
             ship.getTransform().getWorldToShip().transformPosition(playerPosVec);
 
             // Do the calculation without 'original', so we don't have to deal with precision loss in going back to ints

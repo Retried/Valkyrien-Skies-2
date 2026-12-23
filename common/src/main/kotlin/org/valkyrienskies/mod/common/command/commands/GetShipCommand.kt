@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common.command.commands
 
+import org.valkyrienskies.mod.common.util.sendSuccess
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.literal
@@ -23,7 +24,7 @@ object GetShipCommand {
             if (sourceEntity != null) {
                 val rayTrace = sourceEntity.pick(10.0, 1.0.toFloat(), false)
                 if (rayTrace is BlockHitResult) {
-                    val ship = sourceEntity.level().getShipManagingPos(rayTrace.blockPos)
+                    val ship = sourceEntity.level.getShipManagingPos(rayTrace.blockPos)
                     if (ship != null) {
                         it.source.sendSuccess(
                             {

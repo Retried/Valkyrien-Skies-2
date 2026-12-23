@@ -49,7 +49,7 @@ object EntityDragger {
             if (shipDraggingEntity != null && entity.vehicle == null && isDraggable(entity)) {
                 if (entityDraggingInformation.isEntityBeingDraggedByAShip()) {
                     // Compute how much we should drag the entity
-                    val shipData = entity.level().shipObjectWorld.allShips.getById(shipDraggingEntity)
+                    val shipData = entity.level.shipObjectWorld.allShips.getById(shipDraggingEntity)
                     if (shipData != null) {
                         dragTheEntity = true
                         val entityReferencePos: Vector3dc = if (preTick) {
@@ -121,7 +121,7 @@ object EntityDragger {
                     entity.z + addedMovement.z()
                 )
 
-                if(entityDraggingInformation.shouldImpulseMovement && (!entity.level().isClientSide || entity is LocalPlayer)) { //This is the first Tick on the ship. Also, should push the entity in server side only and propagate the result.
+                if(entityDraggingInformation.shouldImpulseMovement && (!entity.level.isClientSide || entity is LocalPlayer)) { //This is the first Tick on the ship. Also, should push the entity in server side only and propagate the result.
                     val acceleration = Vector3d(entityDraggingInformation.addedMovementLastTick) // if it was on a different ship last tick, consider that too.
                         .sub(addedMovement) // relative velocity to current ship.
                     entity.push(acceleration.x, acceleration.y, acceleration.z)
@@ -131,7 +131,7 @@ object EntityDragger {
 
                 // Apply [addedYRot]
                 if (addedYRot.isFinite()) {
-                    if (!entity.level().isClientSide()) {
+                    if (!entity.level.isClientSide()) {
                         if (entity !is ServerPlayer) {
                             entity.yRot = ((entity.yRot + addedYRot.toFloat()) + 360f) % 360f
                             entity.yHeadRot = ((entity.yHeadRot + addedYRot.toFloat()) + 360f) % 360f
@@ -161,7 +161,7 @@ object EntityDragger {
 
                     entityDraggingInformation.addedYawRotLastTick = addedYRot
                 }
-            } else if ((!entity.level().isClientSide || entity is LocalPlayer) && entityDraggingInformation.addedMovementLastTick.length() > 1e-3) {
+            } else if ((!entity.level.isClientSide || entity is LocalPlayer) && entityDraggingInformation.addedMovementLastTick.length() > 1e-3) {
                 entity.push(entityDraggingInformation.addedMovementLastTick.x(),
                     entityDraggingInformation.addedMovementLastTick.y(),
                     entityDraggingInformation.addedMovementLastTick.z())
@@ -319,9 +319,9 @@ object EntityDragger {
         // todo: eventually figure this out
         // val downDirInShip: Vector3dc? = ship.worldToShip.transformDirection(
         //     Vector3d(0.0, -1.0, 0.0), Vector3d()
-        // ).normalize().mul(player.maxUpStep().toDouble())
+        // ).normalize().mul(player.maxUpStep.toDouble())
         //
-        // val potentialMovement = ship.transform.shipToWorld.transformDirection(Vector3d(dir.step())).normalize().mul(step).add(downDirInShip)
+        // val potentialMovement = ship.transform.shipToWorld.transformDirection(dir.step().toJOML()).normalize().mul(step).add(downDirInShip)
         //
         // val shipPolygons = EntityShipCollisionUtils.getShipPolygonsCollidingWithEntity(
         //     player, potentialMovement.toMinecraft(), player.getBoundingBox().inflate(-0.1), level
@@ -353,10 +353,10 @@ object EntityDragger {
     private fun stepTowardsEdge(
         level: Level?, ship: Ship, player: Player, step: Double, dir: Direction
     ): ClipContext {
-        val potentialPosition = player.position().add(ship.transform.shipToWorld.transformDirection(Vector3d(dir.step())).normalize().mul(step).toMinecraft())
+        val potentialPosition = player.position().add(ship.transform.shipToWorld.transformDirection(dir.step().toJOML()).normalize().mul(step).toMinecraft())
         val downDirInShip: Vector3dc? = ship.worldToShip.transformDirection(
             Vector3d(0.0, -1.0, 0.0), Vector3d()
-        ).normalize().mul(player.maxUpStep().toDouble())
+        ).normalize().mul(player.maxUpStep.toDouble())
 
         val maxDistPos: Vector3dc = potentialPosition.toJOML().add(downDirInShip, Vector3d())
 

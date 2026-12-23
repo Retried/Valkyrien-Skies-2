@@ -38,7 +38,7 @@ public abstract class MixinNozzleBlockEntity extends SmartBlockEntity {
 
     @WrapOperation(
         method = {"tick", "lazyTick"},
-        at = @At(value = "INVOKE", target = "Lnet/createmod/catnip/math/VecHelper;getCenterOf(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/phys/Vec3;")
+        at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/utility/VecHelper;getCenterOf(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/phys/Vec3;")
     )
     private Vec3 getCenterInWorld(Vec3i pos, Operation<Vec3> original) {
         Ship ship = VSGameUtilsKt.getShipManagingPos(this.level, this.getBlockPos());
@@ -56,12 +56,12 @@ public abstract class MixinNozzleBlockEntity extends SmartBlockEntity {
         cancellable = true
     )
     private void canSeeWithShip(Entity entity, CallbackInfoReturnable<Boolean> cir){
-        Vec3 nozzlePosWorld = worldPosition.getCenter();
+        Vec3 nozzlePosWorld = Vec3.atCenterOf(worldPosition);
         Vec3 entityPosWorld = entity.position();
         Ship nozzleShip = VSGameUtilsKt.getShipManagingPos(this.level, worldPosition);
         Ship entityShip = VSGameUtilsKt.getShipManaging(entity);
         if (nozzleShip != null) {
-            Vector3d worldPos = VectorConversionsMCKt.toJOML(worldPosition.getCenter());
+            Vector3d worldPos = VectorConversionsMCKt.toJOML(Vec3.atCenterOf(worldPosition));
             nozzleShip.getShipToWorld().transformPosition(worldPos);
             nozzlePosWorld = VectorConversionsMCKt.toMinecraft(worldPos);
         }

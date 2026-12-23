@@ -2,7 +2,7 @@ package org.valkyrienskies.mod.common.networking
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.Registry
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -45,7 +45,7 @@ object VSGamePackets {
             val seat = player.vehicle as? ShipMountingEntity
                 ?: return@registerServerHandler
             if (seat.isController) {
-                val ship = seat.level().getLoadedShipManagingPos(seat.blockPosition()) as? LoadedServerShip
+                val ship = seat.level.getLoadedShipManagingPos(seat.blockPosition()) as? LoadedServerShip
                     ?: return@registerServerHandler
 
                 val attachment: SeatedControllingPlayer = ship.getAttachment<SeatedControllingPlayer>()
@@ -63,7 +63,7 @@ object VSGamePackets {
         PacketSyncVSEntityTypes::class.registerClientHandler { syncEntities ->
             syncEntities.entity2Handler.forEach { (id, handler) ->
                 VSEntityManager.pair(
-                    BuiltInRegistries.ENTITY_TYPE.byId(id),
+                    Registry.ENTITY_TYPE.byId(id),
                     ResourceLocation.tryParse(handler)?.let { VSEntityManager.getHandler(it) }
                         ?: throw IllegalStateException("No handler: $handler")
                 )
@@ -172,7 +172,7 @@ object VSGamePackets {
         // PacketRequestEntityMotion::class.registerServerHandler { motion, player ->
         //     val player = (player as MinecraftPlayer).player as ServerPlayer?
         //         ?: return@registerServerHandler
-        //     val level = player.level() ?: return@registerServerHandler
+        //     val level = player.level ?: return@registerServerHandler
         //     val entity = level.getEntity(motion.entityId) ?: return@registerServerHandler
         //
         //     val dragInfo = (entity as? IEntityDraggingInformationProvider)?.draggingInformation
@@ -215,8 +215,8 @@ object VSGamePackets {
                     }
                 }
                 player.draggingInformation.serverRelativePlayerPosition = Vector3d(motion.x, motion.y, motion.z)
-                if (player.level() != null) {
-                    val sLevel = (player.level() as ServerLevel)
+                if (player.level != null) {
+                    val sLevel = (player.level as ServerLevel)
                     val ship = sLevel.shipObjectWorld.allShips.getById(motion.shipID)
                     if (ship != null) {
                         val posUpdate = ship.shipToWorld.transformPosition(Vector3d(motion.x, motion.y, motion.z), Vector3d()).toMinecraft()
@@ -234,7 +234,7 @@ object VSGamePackets {
 
         PacketEntityShipMotion::class.registerServerHandler { motion, iPlayer ->
             val player = (iPlayer as MinecraftPlayer).player as ServerPlayer
-            val entity = player.level().getEntity(motion.entityID) ?: return@registerServerHandler
+            val entity = player.level.getEntity(motion.entityID) ?: return@registerServerHandler
 
             if (entity is IEntityDraggingInformationProvider) {
                 if (entity.draggingInformation.lastShipStoodOn == null || entity.draggingInformation.lastShipStoodOn != motion.shipID) {
@@ -249,8 +249,8 @@ object VSGamePackets {
                 entity.draggingInformation.relativePositionOnShip = Vector3d(motion.x, motion.y, motion.z)
                 entity.draggingInformation.relativeYawOnShip = motion.yRot
 
-                if ((player.level() as ServerLevel).shipObjectWorld.allShips.getById(motion.shipID) != null) {
-                    entity.setPos(player.level().toWorldCoordinates(Vec3(motion.x, motion.y, motion.z)))
+                if ((player.level as ServerLevel).shipObjectWorld.allShips.getById(motion.shipID) != null) {
+                    entity.setPos(player.level.toWorldCoordinates(Vec3(motion.x, motion.y, motion.z)))
                 }
             }
         }
@@ -258,7 +258,7 @@ object VSGamePackets {
 
         PacketChangeKnownShips::class.registerServerHandler { ships, iPlayer ->
             val player = (iPlayer as MinecraftPlayer).player as PlayerKnownShipsDuck
-            if (!ships.add || iPlayer.player.level().shipWorld?.loadedShips?.contains(ships.shipID) == true) {
+            if (!ships.add || iPlayer.player.level.shipWorld?.loadedShips?.contains(ships.shipID) == true) {
                 if (ships.add) {
                     player.vs_addKnownShip(ships.shipID)
                 } else {

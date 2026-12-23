@@ -156,10 +156,7 @@ public abstract class MixinClientChunkCache implements ClientChunkCacheDuck {
         // Flush all queued light updates NOW so that when render chunks are dirtied
         // below, they recompile with correct light data. Without this, there's a race
         // condition (~5% on Fabric) where render chunks compile before light is ready.
-        // Loop because cascading propagation may queue additional work.
-        while (this.level.getLightEngine().runLightUpdates() > 0) {
-            // keep flushing
-        }
+        this.level.getLightEngine().runUpdates(Integer.MAX_VALUE, true, true);
 
         // Mark render chunks dirty AFTER relighting so they recompile with correct
         // light data. Include neighbors — light propagates across chunk boundaries.
@@ -279,7 +276,7 @@ public abstract class MixinClientChunkCache implements ClientChunkCacheDuck {
             // Step 2: Propagate light sources for this chunk and neighbors (mirrors server)
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    lightEngine.propagateLightSources(new ChunkPos(cp.x + dx, cp.z + dz));
+                    lightEngine.enableLightSources(new ChunkPos(cp.x + dx, cp.z + dz), true);
                 }
             }
 

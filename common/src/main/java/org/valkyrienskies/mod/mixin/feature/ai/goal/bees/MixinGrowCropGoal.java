@@ -20,7 +20,7 @@ public class MixinGrowCropGoal {
     private BlockState onTick(Level instance, BlockPos blockPos, Operation<BlockState> original) {
         List<Vector3d> possibleCandidates = VSGameUtilsKt.transformToNearbyShipsAndWorld(instance, blockPos.getX(), blockPos.getY(), blockPos.getZ(), 1.5);
         for (Vector3d candidate : possibleCandidates) {
-            BlockState blockState = instance.getBlockState(BlockPos.containing(candidate.x, candidate.y, candidate.z));
+            BlockState blockState = instance.getBlockState(new BlockPos(candidate.x, candidate.y, candidate.z));
             if (blockState.is(BlockTags.BEE_GROWABLES)) {
                 return blockState;
             }

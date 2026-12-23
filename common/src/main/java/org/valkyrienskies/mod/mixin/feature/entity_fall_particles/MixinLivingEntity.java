@@ -36,7 +36,7 @@ public abstract class MixinLivingEntity extends Entity {
     )
     private void toShip(double d, boolean bl, BlockState blockState, BlockPos blockPos, CallbackInfo ci, @Share("originalPos")
         LocalRef<Vec3> originalPos) {
-        Ship ship = VSGameUtilsKt.getShipManagingPos(level(), blockPos);
+        Ship ship = VSGameUtilsKt.getShipManagingPos(level, blockPos);
         if (ship != null) {
             originalPos.set(this.position());
             final Vector3d posInShip = ship.getTransform().getWorldToShip().transformPosition(VectorConversionsMCKt.toJOML(this.position()));

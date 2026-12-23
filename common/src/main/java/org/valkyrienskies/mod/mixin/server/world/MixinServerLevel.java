@@ -189,7 +189,7 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
         if (i <= 6) {
             final boolean[] found = {false};
             VSGameUtilsKt.transformToNearbyShipsAndWorld(ServerLevel.class.cast(this), blockPos.getX(), blockPos.getY(), blockPos.getZ(), i * 100.0, (double x, double y, double z) -> {
-                found[0] = found[0] || this.sectionsToVillage(SectionPos.of(BlockPos.containing(x, y, z))) <= i;
+                found[0] = found[0] || this.sectionsToVillage(SectionPos.of(new BlockPos(x, y, z))) <= i;
             });
             if (found[0]) {
                 cir.setReturnValue(true);

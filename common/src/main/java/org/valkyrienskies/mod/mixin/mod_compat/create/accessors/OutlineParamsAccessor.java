@@ -1,7 +1,8 @@
 package org.valkyrienskies.mod.mixin.mod_compat.create.accessors;
 
-import net.createmod.catnip.outliner.Outline;
-import net.createmod.catnip.render.BindableTexture;
+import com.simibubi.create.AllSpecialTextures;
+import com.simibubi.create.foundation.outliner.Outline;
+import java.util.Optional;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
@@ -17,5 +18,5 @@ public interface OutlineParamsAccessor {
     boolean getDisableCull();
 
     @Accessor
-    BindableTexture getFaceTexture();
+    Optional<AllSpecialTextures> getFaceTexture();
 }

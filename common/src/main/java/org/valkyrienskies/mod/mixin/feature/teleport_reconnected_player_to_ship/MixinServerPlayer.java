@@ -24,11 +24,11 @@ import org.valkyrienskies.mod.common.util.IEntityDraggingInformationProvider;
 public abstract class MixinServerPlayer extends Player {
 
     @Shadow
-    public abstract ServerLevel serverLevel();
+    public abstract ServerLevel getLevel();
 
     public MixinServerPlayer(final Level level, final BlockPos blockPos, final float f,
         final GameProfile gameProfile) {
-        super(level, blockPos, f, gameProfile);
+        super(level, blockPos, f, gameProfile, null);
         throw new IllegalStateException("Unreachable");
     }
 
@@ -42,7 +42,7 @@ public abstract class MixinServerPlayer extends Player {
 
         final long lastShipId = compoundTag.getLong("LastShipId");
 
-        final Ship ship = VSGameUtilsKt.getShipObjectWorld(serverLevel()).getAllShips().getById(lastShipId);
+        final Ship ship = VSGameUtilsKt.getShipObjectWorld(getLevel()).getAllShips().getById(lastShipId);
         // Don't teleport if the ship doesn't exist anymore
         if (ship == null)
             return;
@@ -69,7 +69,7 @@ public abstract class MixinServerPlayer extends Player {
         if (lastShipId == null)
             return;
 
-        final Ship ship = VSGameUtilsKt.getShipObjectWorld(serverLevel()).getAllShips().getById(lastShipId);
+        final Ship ship = VSGameUtilsKt.getShipObjectWorld(getLevel()).getAllShips().getById(lastShipId);
         if (ship == null)
             return;
 

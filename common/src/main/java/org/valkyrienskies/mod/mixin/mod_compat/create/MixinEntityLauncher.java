@@ -43,7 +43,7 @@ public abstract class MixinEntityLauncher {
     private Vec3 outMotion(Entity entity, Vec3 motion) {
         if (entity instanceof final IEntityDraggingInformationProvider dragProvider) {
             if (dragProvider.getDraggingInformation().isEntityBeingDraggedByAShip()) {
-                final Ship ship = VSGameUtilsKt.getAllShips(entity.level())
+                final Ship ship = VSGameUtilsKt.getAllShips(entity.level)
                     // TODO: will this ever be null, or is Java just being a bitch
                     .getById(dragProvider.getDraggingInformation().getLastShipStoodOn());
                 if (ship != null) {

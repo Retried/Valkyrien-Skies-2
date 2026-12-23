@@ -43,7 +43,7 @@ public abstract class FireMixin {
         final double origZ = pos.getZ();
 
         VSGameUtilsKt.transformToNearbyShipsAndWorld(level, origX, origY, origZ, 3, (x, y, z) -> {
-            final BlockPos newPos = BlockPos.containing(x, y, z);
+            final BlockPos newPos = new BlockPos(x, y, z);
 
             if (level.isWaterAt(newPos)) {
                 level.removeBlock(pos, false);
@@ -104,7 +104,7 @@ public abstract class FireMixin {
 
         VSGameUtilsKt.transformToNearbyShipsAndWorld(level, origX, origY, origZ, 1, (x, y, z) -> {
 
-            final BlockPos newPos = BlockPos.containing(x, y, z);
+            final BlockPos newPos = new BlockPos(x, y, z);
             if (level.isWaterAt(newPos)) {
                 level.removeBlock(pos, false);
             }

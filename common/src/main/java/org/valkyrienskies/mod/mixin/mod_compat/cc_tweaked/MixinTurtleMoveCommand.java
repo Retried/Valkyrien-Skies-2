@@ -5,14 +5,13 @@ import dan200.computercraft.api.turtle.TurtleCommandResult;
 import dan200.computercraft.shared.turtle.core.MoveDirection;
 import dan200.computercraft.shared.turtle.core.TurtleMoveCommand;
 import dan200.computercraft.shared.turtle.core.TurtlePlayer;
-import dan200.computercraft.shared.util.WorldUtil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4dc;
 import org.joml.Vector3d;
@@ -35,7 +34,6 @@ import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
-import java.util.function.Predicate;
 
 @Pseudo
 @Mixin(value = TurtleMoveCommand.class, priority = 2000)
@@ -75,7 +73,7 @@ public abstract class MixinTurtleMoveCommand {
         final Vector3d movingVec = transform.transformDirection(new Vector3d(dirVec.getX(), dirVec.getY(), dirVec.getZ()));
         this.movingDirection = Direction.getNearest(movingVec.x, movingVec.y, movingVec.z);
         final Vector3d worldPos = transform.transformPosition(new Vector3d(newPosition.getX() + 0.5, newPosition.getY() + 0.5, newPosition.getZ() + 0.5));
-        return BlockPos.containing(worldPos.x, worldPos.y, worldPos.z);
+        return new BlockPos(worldPos.x, worldPos.y, worldPos.z);
     }
 
     @Redirect(
@@ -112,7 +110,7 @@ public abstract class MixinTurtleMoveCommand {
 
     @Inject(method = "canEnter", at = @At("HEAD"), remap = false, cancellable = true)
     private static void canEnter(
-        final TurtlePlayer turtlePlayer, final ServerLevel world, final BlockPos position,
+        final TurtlePlayer turtlePlayer, final Level world, final BlockPos position,
         final CallbackInfoReturnable<TurtleCommandResult> cir
     ) {
         final Ship ship = VSGameUtilsKt.getShipManagingPos(world, position);
@@ -130,10 +128,10 @@ public abstract class MixinTurtleMoveCommand {
         final boolean isAir = VSGameUtilsKt.transformToNearbyShipsAndWorld(world, testPos.x, testPos.y, testPos.z, 0.1)
             .stream()
             .map(VectorConversionsMCKt::toMinecraft)
-            .map(BlockPos::containing)
+            .map((final Vec3 pos) -> new BlockPos(pos))
             .filter(pos -> VSGameUtilsKt.getShipManagingPos(world, pos) != ship)
             .map(world::getBlockState)
-            .allMatch(((Predicate<BlockState>) WorldUtil::isEmptyBlock).or(BlockState::canBeReplaced));
+            .allMatch(state -> state.isAir() || state.getMaterial().isReplaceable());
 
         if (!isAir) {
             cir.setReturnValue(TurtleCommandResult.failure("Movement obstructed by ship"));

@@ -26,6 +26,6 @@ public class MixinRaids {
     @WrapOperation(method = "getNearbyRaid", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/entity/raid/Raid;getCenter()Lnet/minecraft/core/BlockPos;"))
     private BlockPos onGetNearbyRaid(Raid instance, Operation<BlockPos> original) {
-        return BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(this.level, original.call(instance)));
+        return new BlockPos(VSGameUtilsKt.toWorldCoordinates(this.level, original.call(instance)));
     }
 }

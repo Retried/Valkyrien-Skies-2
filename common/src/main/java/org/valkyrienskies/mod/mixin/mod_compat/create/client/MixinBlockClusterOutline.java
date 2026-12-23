@@ -2,20 +2,21 @@ package org.valkyrienskies.mod.mixin.mod_compat.create.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Vector3f;
+import com.mojang.math.Vector4f;
+import com.simibubi.create.AllSpecialTextures;
+import com.simibubi.create.foundation.outliner.BlockClusterOutline;
+import com.simibubi.create.foundation.outliner.Outline;
+import com.simibubi.create.foundation.render.RenderTypes;
+import com.simibubi.create.foundation.render.SuperRenderTypeBuffer;
 import java.util.Iterator;
-import net.createmod.catnip.outliner.BlockClusterOutline;
-import net.createmod.catnip.outliner.Outline;
-import net.createmod.catnip.render.BindableTexture;
-import net.createmod.catnip.render.PonderRenderTypes;
-import net.createmod.catnip.render.SuperRenderTypeBuffer;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -57,8 +58,7 @@ public abstract class MixinBlockClusterOutline extends Outline {
     }
 
     @Inject(method = "renderFaces", at = @At("HEAD"), cancellable = true)
-    private void preRenderFaces(PoseStack ms, SuperRenderTypeBuffer buffer, Vec3 camera, float pt, Vector4f color,
-        int lightmap, CallbackInfo ci) {
+    private void preRenderFaces(PoseStack ms, SuperRenderTypeBuffer buffer, Vec3 camera, float pt, Vector4f color, int lightmap, CallbackInfo ci) {
         if (cw$cluster != null) {
             final BlockPos anchorPos = cw$cluster.anchor;
             if (anchorPos == null) {
@@ -67,8 +67,8 @@ public abstract class MixinBlockClusterOutline extends Outline {
             final Level level = Minecraft.getInstance().level;
             final ClientShip ship = (ClientShip) VSGameUtilsKt.getShipManagingPos(level, anchorPos);
             if (ship != null) {
-                BindableTexture faceTexture = ((OutlineParamsAccessor) params).getFaceTexture();
-                if (faceTexture == null)
+                Optional<AllSpecialTextures> optionalFaceTexture = ((OutlineParamsAccessor) params).getFaceTexture();
+                if (optionalFaceTexture.isEmpty())
                     return;
 
                 final ShipTransform renderTransform = ship.getRenderTransform();
@@ -76,15 +76,16 @@ public abstract class MixinBlockClusterOutline extends Outline {
                 ms.pushPose();
                 ms.translate(renderTransform.getPositionInWorld().x() - camera.x, renderTransform.getPositionInWorld().y() - camera.y, renderTransform.getPositionInWorld().z() - camera.z);
                 ms.scale((float) renderTransform.getShipToWorldScaling().x(), (float) renderTransform.getShipToWorldScaling().y(), (float) renderTransform.getShipToWorldScaling().z());
-                ms.mulPose(VectorConversionsMCKt.toFloat(renderTransform.getShipToWorldRotation()));
+                ms.mulPose(VectorConversionsMCKt.toMinecraft(renderTransform.getShipToWorldRotation()));
                 ms.translate(
                         cw$cluster.anchor.getX() - renderTransform.getPositionInShip().x(),
                         cw$cluster.anchor.getY() - renderTransform.getPositionInShip().y(),
                         cw$cluster.anchor.getZ() - renderTransform.getPositionInShip().z()
                 );
 
+                AllSpecialTextures faceTexture = optionalFaceTexture.get();
                 PoseStack.Pose pose = ms.last();
-                RenderType renderType = PonderRenderTypes.outlineTranslucent(faceTexture.getLocation(), true);
+                RenderType renderType = RenderTypes.getOutlineTranslucent(faceTexture.getLocation(), true);
                 VertexConsumer consumer = buffer.getLateBuffer(renderType);
 
                 cw$cluster.visibleFaces.forEach((face, axisDirection) -> {
@@ -123,7 +124,7 @@ public abstract class MixinBlockClusterOutline extends Outline {
                 ms.pushPose();
                 ms.translate(renderTransform.getPositionInWorld().x() - camera.x, renderTransform.getPositionInWorld().y() - camera.y, renderTransform.getPositionInWorld().z() - camera.z);
                 ms.scale((float) renderTransform.getShipToWorldScaling().x(), (float) renderTransform.getShipToWorldScaling().y(), (float) renderTransform.getShipToWorldScaling().z());
-                ms.mulPose(VectorConversionsMCKt.toFloat(renderTransform.getShipToWorldRotation()));
+                ms.mulPose(VectorConversionsMCKt.toMinecraft(renderTransform.getShipToWorldRotation()));
                 ms.translate(
                         cw$cluster.anchor.getX() - renderTransform.getPositionInShip().x(),
                         cw$cluster.anchor.getY() - renderTransform.getPositionInShip().y(),
@@ -131,7 +132,7 @@ public abstract class MixinBlockClusterOutline extends Outline {
                 );
 
                 PoseStack.Pose pose = ms.last();
-                VertexConsumer consumer = buffer.getBuffer(PonderRenderTypes.outlineSolid());
+                VertexConsumer consumer = buffer.getBuffer(RenderTypes.getOutlineSolid());
 
                 cw$cluster.visibleEdges.forEach(edge -> {
                     BlockPos pos = edge.pos;

@@ -19,6 +19,6 @@ public class MixinEnterHiveGoal {
 
     @WrapOperation(method = "canBeeUse", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;closerToCenterThan(Lnet/minecraft/core/Position;D)Z"))
     private boolean onCloserToCenterThan(BlockPos instance, Position position, double v, Operation<Boolean> original) {
-        return original.call(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(this.field_20367.level(), instance)), position, v);
+        return original.call(new BlockPos(VSGameUtilsKt.toWorldCoordinates(this.field_20367.level, instance)), position, v);
     }
 }

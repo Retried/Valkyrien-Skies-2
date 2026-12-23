@@ -33,7 +33,7 @@ public class MixinRenderResizableCuboid {
         Model3D cube, PoseStack matrix, VertexConsumer buffer, int[] colors, int light, int overlay,
         FaceDisplay faceDisplay, Camera camera, Vec3 renderPos, Operation<Void> original
     ) {
-        if (renderPos != null && VSGameUtilsKt.isBlockInShipyard(camera.getEntity().level(), renderPos)) {
+        if (renderPos != null && VSGameUtilsKt.isBlockInShipyard(camera.getEntity().level, renderPos)) {
             faceDisplay = FaceDisplay.BOTH;
         }
         original.call(cube, matrix, buffer, colors, light, overlay, faceDisplay, camera, renderPos);

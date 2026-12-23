@@ -26,7 +26,7 @@ public abstract class MixinRaid {
     @WrapOperation(method = "getValidSpawnPos", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/raid/Raid;findRandomSpawnPos(II)Lnet/minecraft/core/BlockPos;"))
     private BlockPos onFindRandomSpawnPos(Raid instance, int i, int j, Operation<BlockPos> original) {
         BlockPos originalCenter = this.getCenter();
-        this.setCenter(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(this.level, originalCenter)));
+        this.setCenter(new BlockPos(VSGameUtilsKt.toWorldCoordinates(this.level, originalCenter)));
         BlockPos result = original.call(instance, i, j);
         this.setCenter(originalCenter);
         if (result != null) {
@@ -39,7 +39,7 @@ public abstract class MixinRaid {
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/raid/Raid;findRandomSpawnPos(II)Lnet/minecraft/core/BlockPos;"))
     private BlockPos onFindRandomSpawnPos2(Raid instance, int i, int j, Operation<BlockPos> original) {
         BlockPos originalCenter = this.getCenter();
-        this.setCenter(BlockPos.containing(VSGameUtilsKt.toWorldCoordinates(this.level, originalCenter)));
+        this.setCenter(new BlockPos(VSGameUtilsKt.toWorldCoordinates(this.level, originalCenter)));
         BlockPos result = original.call(instance, i, j);
         this.setCenter(originalCenter);
         if (result != null) {

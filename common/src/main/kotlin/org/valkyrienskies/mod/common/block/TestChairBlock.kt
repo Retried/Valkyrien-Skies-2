@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common.block
 
+import net.minecraft.world.level.material.Material
 import net.minecraft.commands.arguments.EntityAnchorArgument
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -27,7 +28,7 @@ import org.valkyrienskies.mod.common.util.toDoubles
 
 object TestChairBlock :
     HorizontalDirectionalBlock(
-        Properties.of().strength(1.0f, 120.0f).sound(SoundType.WOOL)
+        Properties.of(Material.WOOD).strength(1.0f, 120.0f).sound(SoundType.WOOL)
     ) {
     private val SEAT_AABB: VoxelShape = box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0)
 

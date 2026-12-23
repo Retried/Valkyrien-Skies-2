@@ -6,7 +6,7 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.valkyrienskies.core.api.ships.ClientShip;
@@ -39,7 +39,7 @@ public abstract class MixinAbstractTickableSoundInstance extends AbstractSoundIn
         return this.position == null ? this.z : this.position.z();
     }
 
-    @NonNull
+    @NotNull
     @Override
     public Vector3dc getVelocity() {
         return this.velocity;

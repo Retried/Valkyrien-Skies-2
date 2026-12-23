@@ -33,8 +33,8 @@ public abstract class MixinSchematicannonRenderer {
         BlockPos original,
         @Local(argsOnly = true) SchematicannonBlockEntity blockEntity, @Local(argsOnly = true) BlockPos blockPos
     ) {
-        return original != null ? BlockPos.containing(
-            CompatUtil.INSTANCE.toSameSpaceAs(blockEntity.getLevel(), original.getCenter(), blockPos)
+        return original != null ? new BlockPos(
+            CompatUtil.INSTANCE.toSameSpaceAs(blockEntity.getLevel(), Vec3.atCenterOf(original), blockPos)
         ) : null;
     }
 
@@ -50,8 +50,8 @@ public abstract class MixinSchematicannonRenderer {
         BlockPos original,
         @Local(argsOnly = true) SchematicannonBlockEntity blockEntity, @Local(argsOnly = true) BlockPos blockPos
     ) {
-        return original != null ? BlockPos.containing(
-            CompatUtil.INSTANCE.toSameSpaceAs(blockEntity.getLevel(), original.getCenter(), blockPos)
+        return original != null ? new BlockPos(
+            CompatUtil.INSTANCE.toSameSpaceAs(blockEntity.getLevel(), Vec3.atCenterOf(original), blockPos)
         ) : null;
     }
 
@@ -67,8 +67,8 @@ public abstract class MixinSchematicannonRenderer {
         SchematicannonBlockEntity blockEntity, BlockPos pos, float partialTicks, CallbackInfoReturnable<double[]> cir,
         @Local(ordinal = 1) LocalRef<BlockPos> target
     ) {
-        target.set(BlockPos.containing(
-            CompatUtil.INSTANCE.toSameSpaceAs(blockEntity.getLevel(), target.get().getCenter(), pos)
+        target.set(new BlockPos(
+            CompatUtil.INSTANCE.toSameSpaceAs(blockEntity.getLevel(), Vec3.atCenterOf(target.get()), pos)
         ));
     }
 

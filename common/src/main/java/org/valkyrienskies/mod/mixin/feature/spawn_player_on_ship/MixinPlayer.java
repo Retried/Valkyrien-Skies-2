@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.ProfilePublicKey;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -30,7 +31,7 @@ public abstract class MixinPlayer extends LivingEntity implements PlayerKnownShi
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void populateLoadedShips(Level level, BlockPos blockPos, float f, GameProfile gameProfile, CallbackInfo ci) {
+    private void populateLoadedShips(Level level, BlockPos blockPos, float f, GameProfile gameProfile, ProfilePublicKey publicKey, CallbackInfo ci) {
         if (level != null && level.isClientSide()) { // Serverside we repopulate it from the previous ServerPlayer in ServerPlayer::restoreFrom.
             VSGameUtilsKt.getShipObjectWorld(level).getLoadedShips().forEach(ship -> vs_knownShips.add(ship.getId()));
         }
@@ -39,7 +40,7 @@ public abstract class MixinPlayer extends LivingEntity implements PlayerKnownShi
     @Override
     public void vs_addKnownShip(long shipId) {
         vs_knownShips.add(shipId);
-        if (level().isClientSide) {
+        if (level.isClientSide) {
             var packet = new PacketChangeKnownShips(true, shipId);
             ValkyrienSkiesMod.getVsCore().getSimplePacketNetworking().sendToServer(packet);
         }
@@ -48,7 +49,7 @@ public abstract class MixinPlayer extends LivingEntity implements PlayerKnownShi
     @Override
     public void vs_removeKnownShip(long shipId) {
         vs_knownShips.remove(shipId);
-        if (level().isClientSide) {
+        if (level.isClientSide) {
             var packet = new PacketChangeKnownShips(false, shipId);
             ValkyrienSkiesMod.getVsCore().getSimplePacketNetworking().sendToServer(packet);
         }

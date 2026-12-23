@@ -39,8 +39,7 @@ dependencyResolutionManagement {
     }
 }
 
-include("common")
-include("fabric")
+// common/ has no project of its own on this branch: forge/ compiles its sources directly, see forge/build.gradle
 include("forge")
 
 try {

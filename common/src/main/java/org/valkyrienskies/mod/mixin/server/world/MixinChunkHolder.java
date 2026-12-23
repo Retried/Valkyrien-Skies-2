@@ -1,7 +1,7 @@
 package org.valkyrienskies.mod.mixin.server.world;
 
 import net.minecraft.server.level.ChunkHolder;
-import net.minecraft.server.level.FullChunkStatus;
+import net.minecraft.server.level.ChunkHolder.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -21,11 +21,11 @@ import org.valkyrienskies.mod.common.VS2ChunkAllocator;
  *    from sending block update packets to clients. Fixed by getting the chunk
  *    directly from the ServerLevel's chunk cache.
  *
- * 2. getFullStatus() returns FULL instead of BLOCK_TICKING — this prevents:
+ * 2. getFullStatus() returns BORDER instead of TICKING — this prevents:
  *    - registerTickContainerInLevel() from being called during chunk loading,
  *      so scheduled ticks (repeaters, observers, etc.) don't work after save/reload
  *    - Level.markAndNotifyBlock() from calling sendBlockUpdated()
- *    Fixed by returning BLOCK_TICKING for shipyard positions.
+ *    Fixed by returning TICKING for shipyard positions.
  */
 @Mixin(ChunkHolder.class)
 public abstract class MixinChunkHolder {
@@ -51,7 +51,7 @@ public abstract class MixinChunkHolder {
     }
 
     /**
-     * Report FULL-only shipyard chunk holders as BLOCK_TICKING status.
+     * Report FULL-only shipyard chunk holders as TICKING status.
      *
      * ChunkMap uses this status to decide when to call registerTickContainerInLevel().
      * Without this, ship chunks at level 33 (FULL) never get their tick containers
@@ -61,7 +61,7 @@ public abstract class MixinChunkHolder {
     @Inject(method = "getFullStatus", at = @At("HEAD"), cancellable = true)
     private void vs$upgradeShipyardHolderStatus(CallbackInfoReturnable<FullChunkStatus> cir) {
         if (VS2ChunkAllocator.INSTANCE.isChunkInShipyardCompanion(pos.x, pos.z)) {
-            cir.setReturnValue(FullChunkStatus.BLOCK_TICKING);
+            cir.setReturnValue(FullChunkStatus.TICKING);
         }
     }
 }

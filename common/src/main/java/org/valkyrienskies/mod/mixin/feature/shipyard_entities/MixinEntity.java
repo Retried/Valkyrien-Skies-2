@@ -4,13 +4,10 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -22,7 +19,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.valkyrienskies.core.api.ships.LoadedShip;
 import org.valkyrienskies.core.api.ships.Ship;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
@@ -34,9 +30,6 @@ import org.valkyrienskies.mod.common.util.VectorConversionsMCKt;
 public abstract class MixinEntity {
 
     @Shadow
-    public abstract Level level();
-
-    @Shadow
     public abstract void setPosRaw(double d, double e, double f);
 
     @Shadow
@@ -44,9 +37,6 @@ public abstract class MixinEntity {
 
     @Shadow
     public abstract void teleportTo(double d, double e, double f);
-
-    @Shadow
-    public abstract boolean teleportTo(ServerLevel serverLevel, double d, double e, double f, Set<RelativeMovement> set, float g, float h);
 
     @Shadow
     public abstract EntityType<?> getType();
@@ -73,7 +63,7 @@ public abstract class MixinEntity {
      */
     @Inject(method = "setPosRaw", at = @At(value = "HEAD"), cancellable = true)
     private void handlePosSet(final double x, final double y, final double z, final CallbackInfo ci) {
-        final Level level = level();
+        final Level level = this.level;
         //noinspection ConstantValue
         if (!Player.class.isInstance(this) || level == null || isModifyingSetPos ||
             !VSGameUtilsKt.isBlockInShipyard(level, x, y, z)) {
@@ -110,24 +100,6 @@ public abstract class MixinEntity {
         isModifyingTeleport = false;
     }
 
-    @Inject(
-        at = @At("HEAD"),
-        method = "teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z",
-        cancellable = true
-    )
-    private void beforeTeleportTo(ServerLevel serverLevel, double d, double e, double f, Set<RelativeMovement> set, float g, float h, final CallbackInfoReturnable<Boolean> ci) {
-        if (isModifyingTeleport) {
-            return;
-        }
-
-        ci.cancel();
-        isModifyingTeleport = true;
-        final Vector3d pos = VSEntityManager.INSTANCE.getHandler(Entity.class.cast(this))
-            .getTeleportPos(Entity.class.cast(this), new Vector3d(d, e, f));
-        teleportTo(serverLevel, pos.x, pos.y, pos.z, set, g, h);
-        isModifyingTeleport = false;
-    }
-
     /**
      * Prevent [saveWithoutId] from saving the vehicle's position as passenger's position when that vehicle is in the
      * shipyard.
@@ -158,7 +130,7 @@ public abstract class MixinEntity {
     @Inject(method = "setRemoved", at = @At("HEAD"))
     private void preSetRemoved(final RemovalReason removalReason, final CallbackInfo ci) {
         final Entity thisAsEntity = Entity.class.cast(this);
-        final LoadedShip ship = VSGameUtilsKt.getLoadedShipManagingPos(thisAsEntity.level(),
+        final LoadedShip ship = VSGameUtilsKt.getLoadedShipManagingPos(thisAsEntity.level,
             VectorConversionsMCKt.toJOML(thisAsEntity.position()));
         if (ship != null) {
             VSEntityManager.INSTANCE.getHandler(thisAsEntity).entityRemovedFromShipyard(thisAsEntity, ship);

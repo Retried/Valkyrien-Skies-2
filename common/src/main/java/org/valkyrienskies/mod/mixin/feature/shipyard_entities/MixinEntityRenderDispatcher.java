@@ -27,6 +27,7 @@ import org.valkyrienskies.mod.common.VSGameUtilsKt;
 import org.valkyrienskies.mod.common.entity.ShipMountedToData;
 import org.valkyrienskies.mod.common.entity.handling.VSEntityManager;
 import org.valkyrienskies.mod.common.util.VectorConversionsMCKt;
+import org.valkyrienskies.mod.common.util.Minecraft1192Compat;
 
 @Mixin(value = EntityRenderDispatcher.class, priority = 500)
 public class MixinEntityRenderDispatcher {
@@ -82,12 +83,12 @@ public class MixinEntityRenderDispatcher {
             final Vector3dc scale = renderTransform.getShipToWorldScaling();
 
             matrixStack.translate(transformed.x() + camX, transformed.y() + camY, transformed.z() + camZ);
-            matrixStack.mulPose(new Quaternionf(renderTransform.getShipToWorldRotation()));
+            Minecraft1192Compat.mulPose(matrixStack, new Quaternionf(renderTransform.getShipToWorldRotation()));
             matrixStack.scale((float) scale.x(), (float) scale.y(), (float) scale.z());
             matrixStack.translate(offset.x, offset.y, offset.z);
         } else {
             final ClientShip ship =
-                (ClientShip) VSGameUtilsKt.getLoadedShipManagingPos(entity.level(), entity.blockPosition());
+                (ClientShip) VSGameUtilsKt.getLoadedShipManagingPos(entity.level, entity.blockPosition());
             if (ship != null) {
                 // Remove the earlier applied translation
                 matrixStack.popPose();
@@ -99,7 +100,7 @@ public class MixinEntityRenderDispatcher {
                         buffer, packedLight);
             } else if (entity.isPassenger()) {
                 final ClientShip vehicleShip =
-                    (ClientShip) VSGameUtilsKt.getLoadedShipManagingPos(entity.level(),
+                    (ClientShip) VSGameUtilsKt.getLoadedShipManagingPos(entity.level,
                         entity.getVehicle().blockPosition());
                 // If the entity is a passenger and that vehicle is in ship space
                 if (vehicleShip != null) {
@@ -120,7 +121,7 @@ public class MixinEntityRenderDispatcher {
 
         if (!returns) {
             final ClientShip ship =
-                (ClientShip) VSGameUtilsKt.getLoadedShipManagingPos(entity.level(), entity.blockPosition());
+                (ClientShip) VSGameUtilsKt.getLoadedShipManagingPos(entity.level, entity.blockPosition());
             if (ship != null) {
                 AABB aABB = entity.getBoundingBoxForCulling().inflate(0.5);
                 if (aABB.hasNaN() || aABB.getSize() == 0.0) {

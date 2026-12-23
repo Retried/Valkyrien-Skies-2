@@ -5,9 +5,8 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.FullChunkStatus;
+import net.minecraft.server.level.ChunkHolder.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -58,11 +57,11 @@ public abstract class MixinLevelChunk extends ChunkAccess implements VSLevelChun
     /**
      * Allow block entity ticking in shipyard chunks that were loaded only to FULL status.
      *
-     * MC's isTicking checks getFullStatus().isOrAfter(BLOCK_TICKING), which requires
+     * MC's isTicking checks getFullStatus().isOrAfter(TICKING), which requires
      * level ≤ 32. Ship chunks use level 33 (FULL) to minimize neighbor loading.
      * Without this, furnaces/hoppers/etc won't tick on ships.
      *
-     * Note: On Forge 1.20.1 the ticking gate is shouldTickBlocksAt in MixinServerLevel,
+     * Note: On Forge the ticking gate is shouldTickBlocksAt in MixinServerLevel,
      * so this may not be invoked. Kept as a safety net for other code paths.
      */
     @Inject(method = "isTicking", at = @At("HEAD"), cancellable = true)
@@ -122,11 +121,10 @@ public abstract class MixinLevelChunk extends ChunkAccess implements VSLevelChun
         // Set terrain to empty
         heightmaps.clear();
         Arrays.fill(sections, null);
-        final Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        final Registry<Biome> registry = level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY);
         for (int i = 0; i < sections.length; ++i) {
             if (sections[i] != null) continue;
-            //new LevelChunkSection(registry);
-            sections[i] = new LevelChunkSection(registry);
+            sections[i] = new LevelChunkSection(this.getSectionYFromSectionIndex(i), registry);
         }
         this.setLightCorrect(false);
 
@@ -160,10 +158,10 @@ public abstract class MixinLevelChunk extends ChunkAccess implements VSLevelChun
         for (int i = 0; i < sections.length; i++) {
             sections[i] = protoChunk.getSection(i);
         }
-        final Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        final Registry<Biome> registry = level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY);
         for (int i = 0; i < sections.length; ++i) {
             if (sections[i] != null) continue;
-            sections[i] = new LevelChunkSection(registry);
+            sections[i] = new LevelChunkSection(this.getSectionYFromSectionIndex(i), registry);
         }
 
         // this.inhabitedTime = l;

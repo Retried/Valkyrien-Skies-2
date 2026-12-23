@@ -3,6 +3,8 @@ package org.valkyrienskies.mod.mixin.client;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.math.Quaternion;
+import com.mojang.math.Vector3f;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -19,12 +21,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Quaterniond;
-import org.joml.Quaterniondc;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
-import org.joml.Vector3f;
 import org.joml.primitives.AABBi;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,7 +33,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.valkyrienskies.core.api.ships.ClientShip;
-import org.valkyrienskies.core.api.ships.properties.ShipTransform;
 import org.valkyrienskies.core.api.world.ClientShipWorld;
 import org.valkyrienskies.mod.api.ValkyrienSkies;
 import org.valkyrienskies.mod.client.IVSCamera;
@@ -73,7 +71,7 @@ public abstract class MixinCamera implements IVSCamera {
 
     @Shadow
     @Final
-    private Quaternionf rotation;
+    private Quaternion rotation;
     @Shadow
     private boolean detached;
     @Shadow
@@ -107,7 +105,7 @@ public abstract class MixinCamera implements IVSCamera {
             return;
         }
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && player.level() != null && player instanceof IEntityDraggingInformationProvider provider && initialized) {
+        if (player != null && player.level != null && player instanceof IEntityDraggingInformationProvider provider && initialized) {
             Vec3 relativePosition = Vec3.ZERO;
             if (provider.getDraggingInformation().isEntityBeingDraggedByAShip()) {
                 relativePosition = EntityDragger.INSTANCE.serversideEyePosition(player);
@@ -117,22 +115,22 @@ public abstract class MixinCamera implements IVSCamera {
             boolean isInSealedArea = false;
 
             if (!isInSealedArea) {
-                if (relativePosition != Vec3.ZERO && VSGameUtilsKt.isBlockInShipyard(player.level(), BlockPos.containing(relativePosition))) {
-                    if (BlockPos.containing(relativePosition).equals(vs$lastSealedCheckPos)) {
+                if (relativePosition != Vec3.ZERO && VSGameUtilsKt.isBlockInShipyard(player.level, new BlockPos(relativePosition))) {
+                    if (new BlockPos(relativePosition).equals(vs$lastSealedCheckPos)) {
                         isInSealedArea = provider.vs$isInSealedArea();
                     } else {
-                        isInSealedArea = VSGameUtilsKt.isPositionSealed(player.level(),
-                            BlockPos.containing(relativePosition));
-                        vs$lastSealedCheckPos = BlockPos.containing(relativePosition);
+                        isInSealedArea = VSGameUtilsKt.isPositionSealed(player.level,
+                            new BlockPos(relativePosition));
+                        vs$lastSealedCheckPos = new BlockPos(relativePosition);
                     }
                 } else {
-                    if (!VSGameUtilsKt.isBlockInShipyard(player.level(), BlockPos.containing(relativePosition))) {
+                    if (!VSGameUtilsKt.isBlockInShipyard(player.level, new BlockPos(relativePosition))) {
                         // find overlapping ships
                         ClientShipWorld shipWorld = VSGameUtilsKt.getShipObjectWorld(player.clientLevel);
                         for (ClientShip ship : shipWorld.getAllShips().getIntersecting(VectorConversionsMCKt.toJOML(player.getBoundingBox().inflate(1.0)))) {
                             relativePosition = VectorConversionsMCKt.toMinecraft(ship.getWorldToShip().transformPosition(VectorConversionsMCKt.toJOML(player.position()), new Vector3d()));
-                            if (VSGameUtilsKt.isPositionSealed(player.level(), BlockPos.containing(relativePosition))) {
-                                vs$lastSealedCheckPos = BlockPos.containing(relativePosition);
+                            if (VSGameUtilsKt.isPositionSealed(player.level, new BlockPos(relativePosition))) {
+                                vs$lastSealedCheckPos = new BlockPos(relativePosition);
                                 isInSealedArea = true;
                                 break;
                             }
@@ -204,23 +202,6 @@ public abstract class MixinCamera implements IVSCamera {
         }
     }
 
-    @Unique
-    private void setRotationWithShipTransform(final float yaw, final float pitch, final ShipTransform renderTransform) {
-        final Quaterniondc originalRotation =
-            new Quaterniond().rotateY(Math.toRadians(-yaw)).rotateX(Math.toRadians(pitch)).normalize();
-        final Quaterniondc newRotation =
-            renderTransform.getShipCoordinatesToWorldCoordinatesRotation().mul(originalRotation, new Quaterniond());
-        this.xRot = pitch;
-        this.yRot = yaw;
-        this.rotation.set(newRotation);
-        this.forwards.set(0.0F, 0.0F, 1.0F);
-        this.rotation.transform(this.forwards);
-        this.up.set(0.0F, 1.0F, 0.0F);
-        this.rotation.transform(this.up);
-        this.left.set(1.0F, 0.0F, 0.0F);
-        this.rotation.transform(this.left);
-    }
-
     /**
      * When in third person, do not block the camera on the ship the player is mounted to
      */
@@ -257,10 +238,14 @@ public abstract class MixinCamera implements IVSCamera {
         this.xRot = pitch;
         this.yRot = yaw;
         this.vs$zRot = roll;
-        this.rotation.rotationYXZ(-yaw * ((float)Math.PI / 180), pitch * ((float)Math.PI / 180), roll * ((float)Math.PI / 180));
-        this.forwards.set(0.0f, 0.0f, 1.0f).rotate(this.rotation);
-        this.up.set(0.0f, 1.0f, 0.0f).rotate(this.rotation);
-        this.left.set(1.0f, 0.0f, 0.0f).rotate(this.rotation);
+        final Quaternionf newRotation = new Quaternionf().rotationYXZ(-yaw * ((float)Math.PI / 180), pitch * ((float)Math.PI / 180), roll * ((float)Math.PI / 180));
+        this.rotation.set(newRotation.x, newRotation.y, newRotation.z, newRotation.w);
+        this.forwards.set(0.0f, 0.0f, 1.0f);
+        this.forwards.transform(this.rotation);
+        this.up.set(0.0f, 1.0f, 0.0f);
+        this.up.transform(this.rotation);
+        this.left.set(1.0f, 0.0f, 0.0f);
+        this.left.transform(this.rotation);
     }
 
     @Override

@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -24,7 +23,7 @@ import org.valkyrienskies.mod.common.util.IEntityDraggingInformationProvider;
 import org.valkyrienskies.mod.common.util.VectorConversionsMCKt;
 
 @Mixin(Projectile.class)
-public abstract class MixinProjectile extends Entity implements TraceableEntity {
+public abstract class MixinProjectile extends Entity {
 
     @Shadow
     public abstract @Nullable Entity getOwner();
@@ -66,7 +65,7 @@ public abstract class MixinProjectile extends Entity implements TraceableEntity 
         Ship ship = VSGameUtilsKt.getShipMountedTo(owner);
         EntityDraggingInformation info = ((IEntityDraggingInformationProvider)owner).getDraggingInformation();
         if (ship == null && info.isEntityBeingDraggedByAShip()) {
-            ship = ValkyrienSkies.getShipById(level(), info.getLastShipStoodOn());
+            ship = ValkyrienSkies.getShipById(level, info.getLastShipStoodOn());
         }
         VSGameUtilsKt.applyShipVelocity(this, ship);
     }

@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.client
 
+import org.valkyrienskies.mod.common.util.mulPose
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.MultiBufferSource

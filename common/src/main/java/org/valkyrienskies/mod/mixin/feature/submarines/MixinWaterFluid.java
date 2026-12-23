@@ -28,7 +28,7 @@ public class MixinWaterFluid {
             Iterable<Ship> ships = ValkyrienSkies.getShipsIntersecting(level, blockPos.getX(), blockPos.getY(), blockPos.getZ());
             for (Ship ship : ships) {
                 Vector3dc posInShip = ship.getWorldToShip().transformPosition(VectorConversionsMCKt.toJOMLD(blockPos));
-                BlockPos blockPosInShip = BlockPos.containing(VectorConversionsMCKt.toMinecraft(posInShip));
+                BlockPos blockPosInShip = new BlockPos(VectorConversionsMCKt.toMinecraft(posInShip));
                 if (VSGameUtilsKt.isPositionMaybeSealed(level, blockPosInShip) && ValkyrienSkies.isConnectivityEnabled(level.isClientSide)) {
                     ci.cancel();
                     return;

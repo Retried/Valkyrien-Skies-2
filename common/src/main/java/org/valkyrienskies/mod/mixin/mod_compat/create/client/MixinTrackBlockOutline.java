@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.valkyrienskies.core.api.ships.ClientShip;
 import org.valkyrienskies.mod.common.VSClientGameUtils;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
+import org.valkyrienskies.mod.common.util.Minecraft1192Compat;
 
 @Mixin(TrackBlockOutline.class)
 public class MixinTrackBlockOutline {
@@ -53,7 +54,7 @@ public class MixinTrackBlockOutline {
         if(ship != null) {
             Vector3d posInWorld = ship.getRenderTransform().getShipToWorld().transformPosition(hitPos.getX(), hitPos.getY(), hitPos.getZ(), new Vector3d());
             instance.translate(posInWorld.x - camPos.x, posInWorld.y - camPos.y, posInWorld.z - camPos.z);
-            instance.mulPose(ship.getRenderTransform().getShipToWorld().getNormalizedRotation(new Quaternionf()));
+            Minecraft1192Compat.mulPose(instance, ship.getRenderTransform().getShipToWorld().getNormalizedRotation(new Quaternionf()));
         } else original.call(instance, d, e, f);
     }
 }

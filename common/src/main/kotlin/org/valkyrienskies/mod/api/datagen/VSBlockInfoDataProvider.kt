@@ -5,19 +5,18 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import net.minecraft.data.CachedOutput
 import net.minecraft.data.DataProvider
-import net.minecraft.data.PackOutput
+import net.minecraft.data.DataGenerator
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.tags.TagKey
 import net.minecraft.world.level.block.Block
 import org.valkyrienskies.mod.common.ValkyrienSkiesMod
-import java.util.concurrent.CompletableFuture
 import kotlin.io.path.name
 
 /**
  * Extend this class and implement {@link VSBlockInfoDataProvider#registerEntries}.
  * Register an instance of the class with your platform's data generator.
  */
-abstract class VSBlockInfoDataProvider(val output: PackOutput, val modId: String) : DataProvider {
+abstract class VSBlockInfoDataProvider(val output: DataGenerator, val modId: String) : DataProvider {
     private val entries: HashMap<ResourceLocation, Info> = HashMap()
 
     /**
@@ -103,8 +102,8 @@ abstract class VSBlockInfoDataProvider(val output: PackOutput, val modId: String
         addBlockTag(tag.location, mass, friction, elasticity, priority)
     }
 
-    override fun run(cachedOutput: CachedOutput): CompletableFuture<*> {
-        return CompletableFuture.supplyAsync {
+    override fun run(cachedOutput: CachedOutput) {
+        run {
             val path = this.output.outputFolder
                 .resolve("data")
                 .resolve(ValkyrienSkiesMod.MOD_ID)
@@ -117,11 +116,11 @@ abstract class VSBlockInfoDataProvider(val output: PackOutput, val modId: String
                 val array = JsonArray(entries.size)
                 entries.forEach { (id, info) -> array.add(info.toJson(id)) }
 
-                return@supplyAsync DataProvider.saveStable(cachedOutput, array, path)
+                DataProvider.saveStable(cachedOutput, array, path)
             } catch (e: Exception) {
                 throw RuntimeException("Failed to save $path", e)
             }
-        }.get()
+        }
     }
 
     override fun getName(): String {

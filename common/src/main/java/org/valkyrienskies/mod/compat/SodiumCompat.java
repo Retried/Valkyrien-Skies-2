@@ -21,7 +21,6 @@ import org.valkyrienskies.core.api.ships.properties.ShipTransform;
 import org.valkyrienskies.mod.common.hooks.VSGameEvents;
 import org.valkyrienskies.mod.common.hooks.VSGameEvents.ShipRenderEventSodium;
 import org.valkyrienskies.mod.mixin.ValkyrienCommonMixinConfigPlugin;
-import org.valkyrienskies.mod.mixin.mod_compat.sodium.RenderSectionManagerAccessor;
 import org.valkyrienskies.mod.mixinducks.mod_compat.sodium.RenderSectionManagerDuck;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -69,7 +68,7 @@ public class SodiumCompat {
 
             final ChunkRenderMatrices newMatrices =
                 new ChunkRenderMatrices(matrices.projection(), new Matrix4f(newModelView));
-            ((RenderSectionManagerAccessor) renderSectionManager).getChunkRenderer().render(newMatrices, commandList, renderList, pass,
+            ((RenderSectionManagerDuck) renderSectionManager).vs$getShipChunkRenderer().render(newMatrices, commandList, renderList, pass,
                 new CameraTransform(cameraShipSpace.x(), cameraShipSpace.y(), cameraShipSpace.z()));
             commandList.close();
 

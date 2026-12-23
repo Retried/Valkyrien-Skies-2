@@ -1,5 +1,6 @@
 package org.valkyrienskies.mod.common
 
+import org.valkyrienskies.mod.common.util.center
 import net.minecraft.core.BlockPos
 import net.minecraft.tags.BlockTags
 import net.minecraft.util.Mth
@@ -106,7 +107,7 @@ object CompatUtil {
      * Get the vanilla heightmap position in world space, then raycast only the space above it for ships.
      */
     fun getWorldHeightmapPosIncludingShips(level: Level, types: Types, pos: BlockPos): BlockPos {
-        val worldHeight = BlockPos.containing(toSameSpaceAs(level, level.getHeightmapPos(types, pos).center, targetShip = null))
+        val worldHeight = BlockPos(toSameSpaceAs(level, level.getHeightmapPos(types, pos).center, targetShip = null))
         val shipSurfaceHit = getShipHeightmapHitAboveWorldHeight(level, types, worldHeight) ?: return worldHeight
         val shipHeightY = Mth.floor(Math.nextDown(shipSurfaceHit.location.y)) + 1
         return BlockPos(worldHeight.x, shipHeightY, worldHeight.z)
@@ -191,7 +192,7 @@ object CompatUtil {
         val listener = level.lightEngine.getLayerListener(lightType)
         if (ship == null) return listener.getLightValue(pos)
 
-        val worldPos = BlockPos.containing(ship.shipToWorld.transformPosition(pos.center))
+        val worldPos = BlockPos(ship.shipToWorld.transformPosition(pos.center))
         return when (lightType) {
             LightLayer.BLOCK -> {
                 // Block lighting: combine on-ship light with in-world.

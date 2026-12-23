@@ -1,7 +1,7 @@
 package org.valkyrienskies.mod.mixin.mod_compat.cc_tweaked;
 
 import dan200.computercraft.api.network.Packet;
-import dan200.computercraft.api.network.PacketReceiver;
+import dan200.computercraft.api.network.IPacketReceiver;
 import dan200.computercraft.shared.peripheral.modem.wireless.WirelessNetwork;
 
 import net.minecraft.world.phys.Vec3;
@@ -25,7 +25,7 @@ public class MixinWirelessNetwork {
             target = "Lnet/minecraft/world/phys/Vec3;distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D"
         )
     )
-    private static double tryTransmit$distanceToSqr(final Vec3 origin, final Vec3 pos, final PacketReceiver receiver) {
+    private static double tryTransmit$distanceToSqr(final Vec3 origin, final Vec3 pos, final IPacketReceiver receiver) {
         return VSGameUtilsKt.squaredDistanceBetweenInclShips(
             receiver.getLevel(),
             origin.x, origin.y, origin.z,
