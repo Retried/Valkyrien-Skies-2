@@ -19,6 +19,7 @@ import org.valkyrienskies.mod.common.networking.PacketRestartChunkUpdates
 import org.valkyrienskies.mod.common.networking.PacketStopChunkUpdates
 import org.valkyrienskies.mod.common.util.toMinecraft
 import org.valkyrienskies.mod.common.vsCore
+import org.valkyrienskies.mod.mixin.accessors.network.protocol.game.ClientboundSectionBlocksUpdatePacketAccessor
 import org.valkyrienskies.mod.mixinducks.feature.seamless_copy.SeamlessCopyClientPacketListenerDuck
 import org.valkyrienskies.mod.mixinducks.feature.tickets.PlayerKnownShipsDuck
 import org.valkyrienskies.mod.util.logger
@@ -66,7 +67,7 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
         val packets = shipQueuedUpdates.remove(ship.chunkClaim)
         if (!packets.isNullOrEmpty()) {
             logger.debug("Executing ${packets.size} deferred updates for ship ID=${ship.id} at ${ship.chunkClaim}")
-            packets.pollUntilEmpty { deferredDispatch.add(it) }
+            packets.pollUntilEmpty { defer(it) }
         }
         val player = Minecraft.getInstance().player
         if (player is PlayerKnownShipsDuck) {
@@ -83,7 +84,7 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
             val packets = queuedUpdates.remove(pos)
             if (!packets.isNullOrEmpty()) {
                 logger.debug("Executing ${packets.size} deferred updates at <${pos.x}, ${pos.z}>")
-                packets.pollUntilEmpty { deferredDispatch.add(it) }
+                packets.pollUntilEmpty { defer(it) }
             }
         }
     }
@@ -96,6 +97,21 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
 
     // Queue of packets waiting to be dispatched, processed in batches each frame
     private val deferredDispatch = ConcurrentLinkedQueue<Packet<*>>()
+    // How many packets each chunk has in deferredDispatch
+    private val deferredCounts = ConcurrentHashMap<Long, Int>()
+
+    private fun defer(packet: Packet<*>) {
+        deferredCounts.merge(chunkOf(packet), 1, Int::plus)
+        deferredDispatch.add(packet)
+    }
+
+    private fun chunkOf(packet: Packet<*>): Long = when (packet) {
+        is ClientboundBlockUpdatePacket -> ChunkPos.asLong(packet.pos)
+        is ClientboundSectionBlocksUpdatePacket ->
+            (packet as ClientboundSectionBlocksUpdatePacketAccessor).sectionPos.chunk().toLong()
+        is ClientboundLevelChunkWithLightPacket -> ChunkPos.asLong(packet.x, packet.z)
+        else -> throw IllegalStateException("Didn't know how to dispatch packet: ${packet::class}")
+    }
 
     /**
      * Called once per render frame from setupRender to process deferred chunk packets.
@@ -118,6 +134,7 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
                     return
                 }
                 deferredDispatch.poll()
+                deferredCounts.computeIfPresent(chunkOf(packet)) { _, n -> if (n > 1) n - 1 else null }
                 when (packet) {
                     is ClientboundBlockUpdatePacket -> listener.handleBlockUpdate(packet)
                     is ClientboundSectionBlocksUpdatePacket -> listener.handleChunkBlocksUpdate(packet)
@@ -135,6 +152,7 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
         queuedUpdates.clear()
         shipQueuedUpdates.clear()
         deferredDispatch.clear()
+        deferredCounts.clear()
     }
 
     /**
@@ -169,6 +187,13 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
             return true
         }
 
+        // Older packets of this chunk are still waiting for the next frame. Applying this one before them would
+        // let them overwrite it with outdated blocks, so it has to wait behind them.
+        if (!dispatching && deferredCounts.containsKey(ChunkPos.asLong(chunkX, chunkZ))) {
+            defer(packet)
+            return true
+        }
+
         // Throttle shipyard chunk packets even when the ship is already loaded.
         // Without this, spawning 100 ships sends ~500 chunk packets that are all processed
         // in a single frame (each running toDenseVoxelUpdate with 4096 block lookups),
@@ -178,7 +203,7 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
             packet is ClientboundLevelChunkWithLightPacket &&
             level.isChunkInShipyard(chunkX, chunkZ)
         ) {
-            deferredDispatch.add(packet)
+            defer(packet)
             return true
         }
 
