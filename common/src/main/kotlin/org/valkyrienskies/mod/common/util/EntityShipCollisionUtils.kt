@@ -31,30 +31,30 @@ import java.util.stream.Stream
 object EntityShipCollisionUtils {
 
     /**
-     * Tracks recently-spawned ships by their ID and the tick they were created.
+     * Tracks recently-spawned ships by their ID and the time ([System.nanoTime]) they were created.
      * Ships in this grace period are excluded from unloaded-ship collision checks
      * to prevent freezing the player when a new ship is assembled nearby but its
      * chunks haven't loaded yet.
+     *
+     * This uses the real time because the client and every integrated server share it, and their tick counts differ.
+     * The grace period has to end, otherwise players fall through these ships when they rejoin the world.
      */
     private val recentlySpawnedShips = ConcurrentHashMap<ShipId, Long>()
-    private const val SPAWN_GRACE_PERIOD_TICKS = 100L // ~5 seconds
+    private const val SPAWN_GRACE_PERIOD_NANOS = 5_000_000_000L
 
     @JvmStatic
-    fun markShipAsRecentlySpawned(shipId: ShipId, currentTick: Long) {
-        recentlySpawnedShips[shipId] = currentTick
-    }
-
-    @JvmStatic
-    fun cleanupExpiredGracePeriods(currentTick: Long) {
-        recentlySpawnedShips.entries.removeIf { (_, spawnTick) ->
-            currentTick - spawnTick > SPAWN_GRACE_PERIOD_TICKS
-        }
+    fun markShipAsRecentlySpawned(shipId: ShipId) {
+        recentlySpawnedShips[shipId] = System.nanoTime()
     }
 
     @JvmStatic
     fun isInSpawnGracePeriod(shipId: ShipId): Boolean {
-        return recentlySpawnedShips.containsKey(shipId)
+        val spawnTime = recentlySpawnedShips[shipId] ?: return false
+        if (System.nanoTime() - spawnTime <= SPAWN_GRACE_PERIOD_NANOS) return true
+        recentlySpawnedShips.remove(shipId, spawnTime)
+        return false
     }
+
     private const val PARTICLE_COLLISION_BOX_EXPANSION = 0.00390625 //1.0 / 256.0
 
     private val collider = vsCore.entityPolygonCollider
