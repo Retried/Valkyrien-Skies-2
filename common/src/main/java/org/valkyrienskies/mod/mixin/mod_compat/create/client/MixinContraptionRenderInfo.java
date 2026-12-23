@@ -1,12 +1,16 @@
 package org.valkyrienskies.mod.mixin.mod_compat.create.client;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.contraptions.render.ContraptionMatrices;
 import com.simibubi.create.content.contraptions.render.ContraptionRenderInfo;
 import com.simibubi.create.foundation.utility.AnimationTickHolder;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,6 +30,20 @@ public class MixinContraptionRenderInfo {
     @Shadow
     @Final
     private ContraptionMatrices matrices;
+
+    /**
+     * The culling box of a contraption on a ship is in the shipyard, so without this the contraption is never visible.
+     */
+    @WrapOperation(
+        method = "beginFrame",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcom/simibubi/create/content/contraptions/AbstractContraptionEntity;getBoundingBoxForCulling()Lnet/minecraft/world/phys/AABB;"
+        )
+    )
+    private AABB cullInWorldSpace(final AbstractContraptionEntity entity, final Operation<AABB> original) {
+        return VSGameUtilsKt.transformRenderAABBToWorld((ClientLevel) entity.level, entity.position(), original.call(entity));
+    }
 
     @Inject(method = "setupMatrices", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V"), cancellable = true)
     private void injectAndDoTransformation(PoseStack viewProjection, double camX, double camY, double camZ, CallbackInfo ci) {
