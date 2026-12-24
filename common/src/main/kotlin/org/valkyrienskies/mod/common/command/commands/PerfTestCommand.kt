@@ -15,12 +15,14 @@ import net.minecraft.world.level.ClipContext.Block
 import net.minecraft.world.level.ClipContext.Fluid
 import net.minecraft.world.level.block.Blocks
 import org.valkyrienskies.mod.common.assembly.ShipAssembler
+import org.valkyrienskies.mod.common.config.VSGameConfig
 
 object PerfTestCommand {
 
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(
-            literal("perf-test").then(
+            literal("perf-test")
+                .requires{ it.hasPermission(VSGameConfig.SERVER.Commands.perfTestCommandPerms)}.then(
                 literal("spawn-ship-cube").then(
                     argument("size", IntegerArgumentType.integer(1, 20)).executes { ctx ->
                         val source = ctx.source
