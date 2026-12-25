@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
 import com.simibubi.create.content.kinetics.fan.AirCurrent;
 import com.simibubi.create.content.kinetics.fan.IAirCurrentSource;
+import com.simibubi.create.content.kinetics.fan.processing.AllFanProcessingTypes;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import java.util.ArrayList;
@@ -212,7 +213,8 @@ public abstract class MixinAirCurrent {
         final Level level = this.source.getAirCurrentWorld();
         final BlockPos start = this.source.getAirCurrentPos();
         final Vec3 startCenter = Vec3.atCenterOf(start);
-        // do not assume this to be null, might be modified by another mixin ;)
+        // Create 0.5.1 uses AllFanProcessingTypes.NONE for "no processing", never null (null is what Create 6 uses).
+        // do not assume this to be NONE, might be modified by another mixin ;)
         FanProcessingType type = initTypeRef.get();
         AdvancedAirCurrentSegment currentSegment = new AdvancedAirCurrentSegment();
         currentSegment.startOffset = 0;
@@ -237,11 +239,11 @@ public abstract class MixinAirCurrent {
             final AdvancedBlockWalker.BlockPosWithDistance data = walker.next();
             final FanProcessingType newType = FanProcessingType.getAt(level, data.pos());
             final double dist = fixDecimalError(data.distance());
-            if (newType != null) {
+            if (newType != AllFanProcessingTypes.NONE) {
                 type = newType;
             }
             if (currentSegment.type != type) {
-                if (currentSegment.type == null && startCatalystPos.equals(data.pos())) {
+                if (currentSegment.type == AllFanProcessingTypes.NONE && startCatalystPos.equals(data.pos())) {
                     // See Note #2 above
                     currentSegment.type = type;
                 } else {
@@ -253,7 +255,7 @@ public abstract class MixinAirCurrent {
                 }
             }
         }
-        if (currentSegment != null && currentSegment.type != null) {
+        if (currentSegment.type != AllFanProcessingTypes.NONE) {
             currentSegment.endOffset = this.pushing ? limit : 0;
             this.segments.add(currentSegment);
         }
@@ -384,7 +386,7 @@ public abstract class MixinAirCurrent {
                     continue;
                 }
                 FanProcessingType type = FanProcessingType.getAt(level, pos);
-                if (type == null) {
+                if (type == AllFanProcessingTypes.NONE) {
                     type = this.getTypeAt0(dist);
                 }
                 this.affectedItemHandlers.add(Pair.of(behaviour, type));
@@ -406,7 +408,7 @@ public abstract class MixinAirCurrent {
     private FanProcessingType getTypeAt0(double offset) {
         offset = fixDecimalError(offset);
         if (offset < 0 || offset > this.maxDistance) {
-            return null;
+            return AllFanProcessingTypes.NONE;
         }
         if (this.pushing) {
             for (final AdvancedAirCurrentSegment segment : this.segments) {
@@ -421,7 +423,7 @@ public abstract class MixinAirCurrent {
                 }
             }
         }
-        return null;
+        return AllFanProcessingTypes.NONE;
     }
 
     @Unique
