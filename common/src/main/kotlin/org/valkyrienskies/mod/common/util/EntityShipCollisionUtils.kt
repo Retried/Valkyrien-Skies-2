@@ -3,6 +3,7 @@ package org.valkyrienskies.mod.common.util
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.SectionPos
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
@@ -54,6 +55,47 @@ object EntityShipCollisionUtils {
         recentlySpawnedShips.remove(shipId, spawnTime)
         return false
     }
+
+    // Items lying on the ground only move every 4 ticks, so this has to be longer than that
+    private const val MAX_TICKS_TO_LIFT_AFTER_SHIP = 10
+    // Snapping to the block grid moves blocks by up to half a block, and a bit more if the ship was slightly tilted
+    private const val MAX_LIFT_AFTER_SHIP = 0.9
+    private const val LIFT_EPSILON = 1.0e-7
+
+    /**
+     * When a ship is disassembled, its blocks snap to the block grid of the world and end up slightly inside of the
+     * entities that stood on it. Minecraft ignores blocks that an entity is already inside of, so the entity would fall
+     * through the deck. Put it on top of these blocks instead.
+     */
+    @JvmStatic
+    fun liftOutOfDisassembledShip(entity: Entity) {
+        if (entity !is IEntityDraggingInformationProvider) return
+        if (entity.draggingInformation.ticksSinceSupportedByShip > MAX_TICKS_TO_LIFT_AFTER_SHIP) return
+        // The client decides where a player is
+        if (entity.noPhysics || entity.isPassenger || entity is ServerPlayer) return
+        val level = entity.level
+        val box = entity.boundingBox
+        // Deflated, because touching a block is fine
+        if (level.noBlockCollisionAt(entity, box)) return
+        // Still on a ship, which merely moved next to these blocks
+        if (getShipPolygonsCollidingWithEntity(entity, Vec3(0.0, -0.5, 0.0), box, level).isNotEmpty()) return
+
+        // Ignore everything higher, such as a wall next to the entity. It does not support the entity.
+        var lift = 0.0
+        while (true) {
+            val lifted = box.move(0.0, lift, 0.0).deflate(LIFT_EPSILON)
+            val top = level.getBlockCollisions(entity, lifted)
+                .flatMap { it.toAabbs() }
+                .filter { it.intersects(lifted) && it.maxY - box.minY <= MAX_LIFT_AFTER_SHIP }
+                .maxOfOrNull { it.maxY } ?: break
+            lift = top - box.minY
+        }
+        if (lift == 0.0) return
+        entity.setPos(entity.x, entity.y + lift, entity.z)
+    }
+
+    private fun Level.noBlockCollisionAt(entity: Entity, box: AABB) =
+        getBlockCollisions(entity, box.deflate(LIFT_EPSILON)).all { it.isEmpty }
 
     private const val PARTICLE_COLLISION_BOX_EXPANSION = 0.00390625 //1.0 / 256.0
 
@@ -183,6 +225,18 @@ object EntityShipCollisionUtils {
         return newMovement.toMinecraft()
     }
 
+    /**
+     * It takes a moment until a new ship is part of the loaded ships. The blocks are already gone from the world by then,
+     * so entities would fall during that time.
+     */
+    private fun getAssembledButNotYetLoadedShips(world: Level): List<Ship> {
+        if (world !is ServerLevel || recentlySpawnedShips.isEmpty()) return emptyList()
+        val shipWorld = world.shipObjectWorld
+        return recentlySpawnedShips.keys.filter { isInSpawnGracePeriod(it) && !shipWorld.loadedShips.contains(it) }
+            .mapNotNull { shipWorld.allShips.getById(it) }
+            .filter { it.chunkClaimDimension == world.dimensionId }
+    }
+
     fun getShipPolygonsCollidingWithEntity(
         entity: Entity?,
         movement: Vec3,
@@ -192,7 +246,9 @@ object EntityShipCollisionUtils {
         val entityBoxWithMovement = entityBoundingBox.expandTowards(movement)
         val collidingPolygons: MutableList<VsiConvexPolygonc> = ArrayList()
         val entityBoundingBoxExtended = entityBoundingBox.toJOML().extend(movement.toJOML())
-        for (shipObject in world.shipObjectWorld.loadedShips.getIntersecting(entityBoundingBoxExtended, world.dimensionId)) {
+        val loadedShips = world.shipObjectWorld.loadedShips
+        val ships: Iterable<Ship> = loadedShips.getIntersecting(entityBoundingBoxExtended, world.dimensionId)
+        for (shipObject in ships + getAssembledButNotYetLoadedShips(world)) {
             val shipTransform = shipObject.transform
             val entityPolyInShipCoordinates: VsiConvexPolygonc = collider.createPolygonFromAABB(
                 entityBoxWithMovement.toJOML(),

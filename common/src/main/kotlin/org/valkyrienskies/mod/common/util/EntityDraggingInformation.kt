@@ -15,6 +15,7 @@ class EntityDraggingInformation {
     var shouldImpulseMovement = false
     var lastShipStoodOn: ShipId? = null
         set(value) {
+            if (value != null) ticksSinceSupportedByShip = 0
             if(value != null) ticksSinceStoodOnShip = 0 // ensure this is set before boardedShipLastTick check.
             shouldImpulseMovement = field != value && value != null // only if it boarded different ship.
             changedShipLastTick = field != value && field != null && value != null
@@ -26,6 +27,10 @@ class EntityDraggingInformation {
             shouldImpulseMovement = false
             field = value
         }
+    /**
+     * Unlike [ticksSinceStoodOnShip], this keeps its meaning after [lastShipStoodOn] was reset to null
+     */
+    var ticksSinceSupportedByShip: Int = Int.MAX_VALUE
     var ticksSinceLastServerPacket: Int = 0
     var ignoreNextGroundStand = false
     var mountedToEntity: Boolean = false

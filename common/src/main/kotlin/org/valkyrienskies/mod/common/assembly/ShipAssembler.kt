@@ -28,7 +28,9 @@ import net.minecraft.world.phys.shapes.DiscreteVoxelShape
 import org.joml.Quaterniond
 import org.joml.RoundingMode
 import org.joml.Vector3d
+import org.joml.Vector3dc
 import org.joml.Vector3i
+import org.valkyrienskies.core.api.bodies.properties.BodyTransform
 import org.valkyrienskies.core.api.ships.LoadedServerShip
 import org.valkyrienskies.core.api.ships.ServerShip
 import org.valkyrienskies.core.api.ships.properties.ShipId
@@ -110,6 +112,39 @@ object ShipAssembler {
         return chunkSet
     }
 
+    /**
+     * The structure template builds from a corner, so offset the center of the plot so that the structure's center and
+     * the center of the plot roughly align
+     */
+    private fun getDestinationCorner(toCenter: Vector3i, offset: Vector3d): BlockPos =
+        Vector3d(toCenter)
+            .sub(offset)
+            .ceil()
+            .let { BlockPos(it.x.toInt(), it.y.toInt(), it.z.toInt()) }
+
+    private fun getDestinationChunks(blocks: Set<BlockPos>, minCorner: BlockPos, destCorner: BlockPos): Set<ChunkPos> =
+        blocks.mapTo(linkedSetOf()) {
+            ChunkPos((it.x - minCorner.x + destCorner.x) shr 4, (it.z - minCorner.z + destCorner.z) shr 4)
+        }
+
+    /**
+     * Transform of [toShip] that keeps its blocks where they were before the assembly, so [toCenter] ends up at
+     * [fromCenter].
+     *
+     * This has to be expressed relative to the center of mass. VS core switches to it once the ship is loaded, without
+     * adjusting the position. With any other reference point the ship would be off by the distance to the center of mass
+     * for a moment, which can put the deck above an entity that stands on it.
+     */
+    private fun getAssembledTransform(
+        fromShip: ServerShip?, toShip: ServerShip, fromCenter: Vector3dc, toCenter: Vector3dc, scale: Double
+    ): BodyTransform {
+        val rotation = fromShip?.transform?.shipToWorldRotation ?: Quaterniond()
+        val centerOfMass = Vector3d(toShip.inertiaData.centerOfMass)
+        val position = fromShip?.shipToWorld?.transformPosition(fromCenter, Vector3d()) ?: Vector3d(fromCenter)
+        position.add(centerOfMass.sub(toCenter, Vector3d()).mul(scale).rotate(rotation))
+        return vsCore.newBodyTransform(position, rotation, Vector3d(scale), centerOfMass)
+    }
+
     data class AssembleContext(val ship: ServerShip, val fromCenter: Vector3d, val toCenter: Vector3d)
 
     @JvmStatic
@@ -153,21 +188,10 @@ object ShipAssembler {
             throw error
         }
 
-        //teleport fn uses COM as center of ship, so it calculates such offset that centerOfShip will be "center" instead
-        val posOffset =
-            Vector3d(toShip.inertiaData.centerOfMass)
-                .sub(Vector3d(toCenter))
-                .let { fromShip?.shipToWorld?.transformDirection(it) ?: it }
-
         (toShip as VsiServerShip).unsafeSetKinematics(vsCore.newBodyKinematics(
             fromShip?.velocity ?: Vector3d(),
             fromShip?.angularVelocity ?: Vector3d(),
-            vsCore.newBodyTransform(
-                (fromShip?.shipToWorld?.transformPosition(Vector3d(fromCenter)) ?: fromCenter).add(posOffset),
-                fromShip?.transform?.shipToWorldRotation ?: Quaterniond(),
-                Vector3d(scale * oldScale, scale * oldScale, scale * oldScale),
-                toCenter
-            )
+            getAssembledTransform(fromShip, toShip, fromCenter, toCenter, scale * oldScale)
         ))
         toShip.isStatic = false
 
@@ -223,21 +247,11 @@ object ShipAssembler {
 
         // ========== Pause Chunk Updates
 
-        val toChunkCenter = ChunkPos(toCenter.x.toInt() shr 4, toCenter.z.toInt() shr 4)
-
-        val fromChunkX = ((minStructurePos.x + maxStructurePos.x) / 2) shr 4
-        val fromChunkZ = ((minStructurePos.z + maxStructurePos.z) / 2) shr 4
-
-        val deltaX = fromChunkX - toChunkCenter.x
-        val deltaZ = fromChunkZ - toChunkCenter.z
-
-        val chunksToBeUpdated = mutableMapOf<ChunkPos, Pair<ChunkPos, ChunkPos>>()
-        getDistinctChunksFromBlockPosSet(blocks).forEach { sourcePos ->
-            val destPos = ChunkPos(sourcePos.x - deltaX, sourcePos.z - deltaZ)
-            chunksToBeUpdated[sourcePos] = Pair(sourcePos, destPos)
-        }
-        val chunkPairs = chunksToBeUpdated.values.toList()
-        val chunkPoses = chunkPairs.flatMap { it.toList() }
+        val cornerOfShip = getDestinationCorner(toCenter, offset)
+        val chunkPoses = (
+            getDistinctChunksFromBlockPosSet(blocks) +
+                getDestinationChunks(blocks, minStructurePos, cornerOfShip)
+            ).toList()
         val chunkPosesJOML = chunkPoses.map { it.toJOML() }
 
         level.players().forEach { player ->
@@ -284,17 +298,6 @@ object ShipAssembler {
             }
         }
         // ========== Placing New Blocks
-
-        //structure template builds from a corner, so offset center of plot so that structure's center and center of
-        //plot roughly align
-        val cornerOfShip = Vector3d(toCenter)
-            .sub(offset)
-            .ceil()
-            .let { BlockPos(
-                it.x.toInt(),
-                it.y.toInt(),
-                it.z.toInt(),
-            ) }
 
         val centerOfShip = cornerOfShip.toJOMLD().add(offset)
 
@@ -443,14 +446,8 @@ object ShipAssembler {
             )
 
             val toCenter = toShip.chunkClaim.getCenterBlockCoordinates(level.yRange, Vector3i())
-            val toChunkCenter = ChunkPos(toCenter.x.toInt() shr 4, toCenter.z.toInt() shr 4)
-            val fromChunkX = ((minB.x + maxB.x) / 2) shr 4
-            val fromChunkZ = ((minB.z + maxB.z) / 2) shr 4
-            val deltaX = fromChunkX - toChunkCenter.x
-            val deltaZ = fromChunkZ - toChunkCenter.z
-
             val sourceChunks = getDistinctChunksFromBlockPosSet(blockSet)
-            val destChunks = sourceChunks.map { ChunkPos(it.x - deltaX, it.z - deltaZ) }.toSet()
+            val destChunks = getDestinationChunks(blockSet, minB, getDestinationCorner(toCenter, offset))
 
             allSourceChunkPoses.addAll(sourceChunks)
             allDestChunkPoses.addAll(destChunks)
@@ -544,10 +541,7 @@ object ShipAssembler {
             VSAssemblyEvents.beforeCopy.emit(VSAssemblyEvents.BeforeCopy(level, oldMin, oldMax, fromCenter, pending.fromShip, filteredBlocks, eventData))
 
             // Place blocks at destination
-            val cornerOfShip = Vector3d(pending.toCenter)
-                .sub(offset)
-                .ceil()
-                .let { BlockPos(it.x.toInt(), it.y.toInt(), it.z.toInt()) }
+            val cornerOfShip = getDestinationCorner(pending.toCenter, offset)
             val centerOfShip = cornerOfShip.toJOMLD().add(offset)
 
             val removeFlags = Block.UPDATE_CLIENTS or Block.UPDATE_KNOWN_SHAPE or Block.UPDATE_SUPPRESS_DROPS or Block.UPDATE_MOVE_BY_PISTON
@@ -637,20 +631,11 @@ object ShipAssembler {
             }
 
             // Set kinematics
-            val posOffset = Vector3d(pending.toShip.inertiaData.centerOfMass)
-                .sub(Vector3d(centerOfShip))
-                .let { pending.fromShip?.shipToWorld?.transformDirection(it) ?: it }
-
             val oldScale = pending.fromShip?.transform?.scaling?.x() ?: 1.0
             (pending.toShip as VsiServerShip).unsafeSetKinematics(vsCore.newBodyKinematics(
                 pending.fromShip?.velocity ?: Vector3d(),
                 pending.fromShip?.angularVelocity ?: Vector3d(),
-                vsCore.newBodyTransform(
-                    (pending.fromShip?.shipToWorld?.transformPosition(Vector3d(fromCenter)) ?: fromCenter).add(posOffset),
-                    pending.fromShip?.transform?.shipToWorldRotation ?: Quaterniond(),
-                    Vector3d(scale * oldScale, scale * oldScale, scale * oldScale),
-                    centerOfShip
-                )
+                getAssembledTransform(pending.fromShip, pending.toShip, fromCenter, centerOfShip, scale * oldScale)
             ))
             pending.toShip.isStatic = false
 
