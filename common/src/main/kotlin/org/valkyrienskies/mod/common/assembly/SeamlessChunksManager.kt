@@ -20,6 +20,7 @@ import org.valkyrienskies.mod.common.networking.PacketStopChunkUpdates
 import org.valkyrienskies.mod.common.util.toMinecraft
 import org.valkyrienskies.mod.common.vsCore
 import org.valkyrienskies.mod.mixin.accessors.network.protocol.game.ClientboundSectionBlocksUpdatePacketAccessor
+import org.valkyrienskies.mod.mixinducks.client.world.ClientChunkCacheDuck
 import org.valkyrienskies.mod.mixinducks.feature.seamless_copy.SeamlessCopyClientPacketListenerDuck
 import org.valkyrienskies.mod.mixinducks.feature.tickets.PlayerKnownShipsDuck
 import org.valkyrienskies.mod.util.logger
@@ -36,20 +37,44 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
     companion object {
         private val logger by logger()
 
+        // How long to wait for the blocks of a new ship. They never arrive if the ship is too far away to be tracked.
+        private const val MAX_RESTART_DELAY_NANOS = 3_000_000_000L
+
         @JvmStatic
         fun get() = (Minecraft.getInstance().connection as? SeamlessCopyClientPacketListenerDuck)?.vs_getChunks()
     }
 
     private val shipQueuedUpdates = ConcurrentHashMap<ChunkClaim, ConcurrentLinkedQueue<Packet<*>>>()
     private val queuedUpdates = ConcurrentHashMap<ChunkPos, ConcurrentLinkedQueue<Packet<*>>>()
-    private val stalledChunks = LongOpenHashSet()
+    // How many unfinished [PacketStopChunkUpdates] each chunk has. Two assemblies can share a chunk.
+    private val stalledChunks = ConcurrentHashMap<Long, Int>()
+    // Shipyard chunks that were not on the client yet when their updates were stopped
+    private val missingChunks = LongOpenHashSet()
+    private val pendingRestarts = ArrayList<PendingRestart>()
+
+    /**
+     * Chunks that may update again as soon as the client received all the [missing] ones
+     */
+    private class PendingRestart(val chunks: Set<ChunkPos>, val missing: Set<ChunkPos>) {
+        val deadline = System.nanoTime() + MAX_RESTART_DELAY_NANOS
+    }
+
     // Guard flag to prevent re-entrant throttling when drainDeferredBatch dispatches packets
     private var dispatching = false
 
     init {
         with(vsCore.simplePacketNetworking) {
             PacketStopChunkUpdates::class.registerClientHandler { (chunks) ->
-                chunks.forEach { stalledChunks.add(it.toMinecraft().toLong()) }
+                val stopped = chunks.map { it.toMinecraft() }.toSet()
+                stopped.forEach { stalledChunks.merge(it.toLong(), 1, Int::plus) }
+                Minecraft.getInstance().execute {
+                    val level = Minecraft.getInstance().level ?: return@execute
+                    stopped.forEach {
+                        if (level.isChunkInShipyard(it.x, it.z) && !hasShipChunk(level, it)) {
+                            missingChunks.add(it.toLong())
+                        }
+                    }
+                }
             }
             PacketRestartChunkUpdates::class.registerClientHandler { packet ->
                 Minecraft.getInstance().execute {
@@ -76,11 +101,48 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
     }
 
     private fun onRestartUpdates(packet: PacketRestartChunkUpdates) {
-        val (chunks) = packet
+        val chunks = packet.chunks.map { it.toMinecraft() }.toSet()
+        pendingRestarts.add(PendingRestart(chunks, chunks.filter { missingChunks.remove(it.toLong()) }.toSet()))
+        processPendingRestarts()
+    }
 
-        chunks.forEach { p ->
-            val pos = p.toMinecraft()
-            stalledChunks.remove(pos.toLong())
+    /**
+     * The server sends [PacketRestartChunkUpdates] as soon as the blocks have moved, which can be several ticks before
+     * it sends the chunks of a new ship. Removing the old blocks before those chunks are here would leave nothing to
+     * stand on in between, so keep the old blocks until then.
+     */
+    private fun processPendingRestarts() {
+        if (pendingRestarts.isEmpty()) return
+        val level = Minecraft.getInstance().level ?: return
+        val now = System.nanoTime()
+        val ready = pendingRestarts.filter { restart ->
+            now - restart.deadline >= 0 || restart.missing.all { hasReceivedChunk(level, it) }
+        }
+        pendingRestarts.removeAll(ready)
+        ready.forEach { restart(it, level) }
+    }
+
+    // Not [ClientLevel.getChunk], which returns an empty placeholder for missing ship chunks
+    private fun hasShipChunk(level: ClientLevel, pos: ChunkPos) =
+        (level.chunkSource as ClientChunkCacheDuck).`vs$getShipChunks`().containsKey(pos.toLong())
+
+    private fun hasReceivedChunk(level: ClientLevel, pos: ChunkPos) =
+        hasShipChunk(level, pos) || queuedUpdates[pos]?.any { it is ClientboundLevelChunkWithLightPacket } == true
+
+    private fun restart(restart: PendingRestart, level: ClientLevel) {
+        // The deferred packets are applied in order and possibly over several frames, so blocks have to appear in their
+        // new place before they disappear from the old one: first new ships, then the world, then existing ships.
+        val ordered = restart.chunks.sortedBy {
+            when {
+                it in restart.missing -> 0
+                !level.isChunkInShipyard(it.x, it.z) -> 1
+                else -> 2
+            }
+        }
+
+        ordered.forEach { pos ->
+            val stillStalled = stalledChunks.computeIfPresent(pos.toLong()) { _, n -> if (n > 1) n - 1 else null }
+            if (stillStalled != null) return@forEach
             val packets = queuedUpdates.remove(pos)
             if (!packets.isNullOrEmpty()) {
                 logger.debug("Executing ${packets.size} deferred updates at <${pos.x}, ${pos.z}>")
@@ -123,6 +185,7 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
      * light engine optimizations, etc.).
      */
     fun drainDeferredBatch() {
+        processPendingRestarts()
         if (deferredDispatch.isEmpty()) return
         dispatching = true
         val deadline = System.currentTimeMillis() + CHUNK_BUDGET_MS
@@ -149,6 +212,8 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
 
     fun cleanup() {
         stalledChunks.clear()
+        missingChunks.clear()
+        pendingRestarts.clear()
         queuedUpdates.clear()
         shipQueuedUpdates.clear()
         deferredDispatch.clear()
@@ -178,7 +243,7 @@ class SeamlessChunksManager(private val listener: ClientPacketListener) {
         }
 
         // The chunk prevented from updating by a [PacketStopChunkUpdates]
-        if (stalledChunks.contains(ChunkPos.asLong(chunkX, chunkZ))) {
+        if (stalledChunks.containsKey(ChunkPos.asLong(chunkX, chunkZ))) {
             logger.debug("Deferring update at <$chunkX, $chunkZ> for ${packet::class}")
             queuedUpdates
                 .computeIfAbsent(ChunkPos(chunkX, chunkZ)) { ConcurrentLinkedQueue() }

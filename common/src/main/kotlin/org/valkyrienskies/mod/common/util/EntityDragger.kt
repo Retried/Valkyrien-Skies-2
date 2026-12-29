@@ -169,6 +169,9 @@ object EntityDragger {
                 entityDraggingInformation.addedYawRotLastTick = 0.0
             }
             entityDraggingInformation.ticksSinceStoodOnShip++
+            if (entityDraggingInformation.ticksSinceSupportedByShip < Int.MAX_VALUE) {
+                entityDraggingInformation.ticksSinceSupportedByShip++
+            }
             entityDraggingInformation.mountedToEntity = entity.vehicle != null
         }
     }
