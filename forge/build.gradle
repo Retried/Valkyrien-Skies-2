@@ -57,6 +57,7 @@ configurations {
     core
     compileClasspath.extendsFrom core
     forgeRuntimeLibrary.extendsFrom core
+    shadowCommon.extendsFrom core
     // The physics engine is not open source, so our jar must not contain it. Players download these files from the
     // authors' Maven and the classes in src/loader put everything together when the game starts.
     engine // Its contents become part of the mod
