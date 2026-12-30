@@ -1,0 +1,112 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+// Builds the jar that we publish: the classes from src/loader, the mod without the physics engine, and the list of
+// engine files that players download themselves.
+
+def engineMaven = "https://maven.valkyrienskies.org"
+
+dependencies {
+    loaderCompileOnly "net.minecraftforge:fmlloader:${forge_version}"
+}
+
+compileLoaderJava {
+    options.release = 17
+}
+
+tasks.register("engineList") {
+    description = "Writes the list of engine files with their checksums and addresses"
+    def output = layout.buildDirectory.file("engine/engine.txt")
+    inputs.files(configurations.engine, configurations.engineNested)
+    outputs.file(output)
+    doLast {
+        def lines = []
+        // vs-core's impl contains changed versions of some Krunch classes and has to win, so it comes first
+        def merged = configurations.engine.resolvedConfiguration.resolvedArtifacts.sort { it.name == "impl" ? 0 : 1 }
+        def nested = configurations.engineNested.resolvedConfiguration.resolvedArtifacts
+        if (merged[0].name != "impl") throw new GradleException("vs-core's impl is missing from the engine files")
+        [[merged, "merged"], [nested, "nested"]].each { artifacts, kind ->
+            artifacts.each {
+                def id = it.moduleVersion.id
+                def sha256 = MessageDigest.getInstance("SHA-256").digest(it.file.bytes).encodeHex().toString()
+                def name = "${id.name}-${id.version}.jar"
+                def url = "${engineMaven}/${id.group.replace('.', '/')}/${id.name}/${id.version}/${name}"
+                lines << [sha256, it.file.length(), kind, name, url].join("\t")
+            }
+        }
+        output.get().asFile.text = lines.join("\n") + "\n"
+    }
+}
+
+tasks.register("engineFreeMod", Zip) {
+    description = "Adds the nested engine jars, which are not there yet, to the mod's jar-in-jar list"
+    destinationDirectory.set layout.buildDirectory.dir("engine")
+    archiveFileName.set "mod.jar"
+    from(zipTree(remapJar.archiveFile)) {
+        includeEmptyDirs = false
+        // The manifest has to be first
+        include "META-INF/MANIFEST.MF"
+    }
+    from(zipTree(remapJar.archiveFile)) {
+        includeEmptyDirs = false
+        exclude "META-INF/MANIFEST.MF"
+        filesMatching("META-INF/jarjar/metadata.json") {
+            def text = it.file.getText("UTF-8")
+            def metadata = new JsonSlurper().parseText(text)
+            configurations.engineNested.resolvedConfiguration.resolvedArtifacts.each {
+                def id = it.moduleVersion.id
+                metadata.jars << [
+                    identifier: [group: id.group, artifact: id.name],
+                    version   : [range: "[${id.version},)".toString(), artifactVersion: id.version],
+                    path      : "META-INF/jars/${id.name}-${id.version}.jar".toString()
+                ]
+            }
+            def json = JsonOutput.prettyPrint(JsonOutput.toJson(metadata))
+            def done = false
+            filter { done ? null : { done = true; json }() }
+        }
+    }
+    dependsOn remapJar
+    inputs.files(configurations.engineNested)
+}
+
+tasks.register("releaseJar", Jar) {
+    description = "Builds the jar to publish, without the physics engine"
+    archiveBaseName.set remapJar.archiveBaseName
+    archiveClassifier.set null
+    destinationDirectory.set layout.buildDirectory.dir("libs")
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    manifest {
+        attributes("Automatic-Module-Name": "valkyrienskies_loader")
+    }
+    from sourceSets.loader.output
+    from(tasks.named("engineList")) { into "META-INF/valkyrienskies" }
+    from(tasks.named("engineFreeMod")) { into "META-INF/valkyrienskies" }
+    // Forge does not read these from this jar, but launchers do, to show what the file is
+    from(processResources) { include "META-INF/mods.toml", "icon.png" }
+    from(rootProject.file("LICENSE")) { into "META-INF/valkyrienskies" }
+}
+
+tasks.register("checkEngineFree") {
+    description = "Fails when the published jar contains any part of the physics engine"
+    dependsOn "releaseJar", "engineFreeMod"
+    inputs.files(configurations.engine, configurations.engineNested, tasks.named("engineFreeMod"))
+    doLast {
+        def names = { File jar ->
+            new ZipFile(jar).withCloseable { zip -> zip.entries().findAll { !it.directory }.collect { it.name } }
+        }
+        def engine = (configurations.engine.files + configurations.engineNested.files)
+        def engineEntries = engine.collectMany { names(it) }.toSet()
+        def nested = configurations.engineNested.files.collect { "META-INF/jars/${it.name}".toString() }
+        def shipped = names(tasks.named("engineFreeMod").get().archiveFile.get().asFile) +
+            names(tasks.named("releaseJar").get().archiveFile.get().asFile)
+        def found = shipped.findAll { (it in engineEntries && it != "META-INF/MANIFEST.MF") || it in nested }
+        if (found) throw new GradleException("The jar contains files of the physics engine: ${found.take(10)}")
+    }
+}
+
+assemble.dependsOn "releaseJar"
+check.dependsOn "checkEngineFree"

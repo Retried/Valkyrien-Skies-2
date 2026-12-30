@@ -26,6 +26,20 @@ performance, collisions, interactions and physics than anything prior!*
 
 You can download official releases of Valkyrien Skies from our [website](https://www.valkyrienskies.org/download)
 
+### This fork (Minecraft 1.19.2, Forge)
+
+The physics engine (vs-core and Krunch) is not open source, so the releases of this fork do not contain it. Install the
+mod in two steps:
+
+1. Put the jar from [Releases](https://github.com/Retried/Valkyrien-Skies-2/releases) in `mods`.
+2. Download the engine files listed in the release notes from the authors' Maven and put them in a folder named
+   `valkyrienskies-engine`, next to `mods` (not in it).
+
+Do this on servers too. When the game starts, the mod checks the files and puts itself together with them in
+`valkyrienskies-engine/cache`. If a file is missing or damaged, the game does not start and says which one. Do not redistribute the engine
+files or the `cache` folder, for example in a modpack: a launcher or packwiz should download the files from the authors'
+server.
+
 ## Development
 
 ### IntelliJ

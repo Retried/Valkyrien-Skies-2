@@ -17,7 +17,6 @@ plugins {
     id "com.modrinth.minotaur"
 }
 
-apply from: '../gradle-scripts/publish-curseforge.gradle'
 apply from: '../gradle-scripts/create-nested.gradle'
 
 architectury {
@@ -59,6 +58,15 @@ configurations {
     compileClasspath.extendsFrom core
     forgeRuntimeLibrary.extendsFrom core
     shadowCommon.extendsFrom core
+    // The physics engine is not open source, so our jar must not contain it. Players download these files from the
+    // authors' Maven and the classes in src/loader put everything together when the game starts.
+    engine // Its contents become part of the mod
+    engineNested // Becomes a nested jar of the mod
+}
+
+// Finds the mod for Forge, see EngineLocator
+sourceSets {
+    loader
 }
 
 dependencies {
@@ -91,7 +99,7 @@ dependencies {
     // Cloth for config
     include(modImplementation("me.shedaniel.cloth:cloth-config-forge:${cloth_config_version}"))
 
-    // Shade vs-core
+    // vs-core, see the engine configurations above
     implementation("org.valkyrienskies.core:util:${rootProject.vs_core_version}")
     implementation("org.valkyrienskies.core:internal:${rootProject.vs_core_version}") {
         exclude group: 'org.joml', module: 'joml'
@@ -99,34 +107,34 @@ dependencies {
     runtimeOnly("org.valkyrienskies.core:impl:${rootProject.vs_core_version}") {
         exclude group: 'org.joml', module: 'joml'
     }
-    forgeRuntimeLibrary shadowCommon("org.valkyrienskies.core:impl:${rootProject.vs_core_version}") {
+    forgeRuntimeLibrary engine("org.valkyrienskies.core:impl:${rootProject.vs_core_version}") {
         exclude group: 'org.joml', module: 'joml'
         transitive = false
     }
 
 
     // region Manually include every single dependency of vs-core (total meme)
-    forgeRuntimeLibrary include("org.valkyrienskies.core:api:${rootProject.vs_core_version}") {
+    forgeRuntimeLibrary engineNested("org.valkyrienskies.core:api:${rootProject.vs_core_version}") {
         exclude group: 'org.joml', module: 'joml'
         transitive = false
     }
 
-    forgeRuntimeLibrary shadowCommon("org.valkyrienskies.core:internal:${rootProject.vs_core_version}") {
+    forgeRuntimeLibrary engine("org.valkyrienskies.core:internal:${rootProject.vs_core_version}") {
         exclude group: 'org.joml', module: 'joml'
         transitive = false
     }
 
-    forgeRuntimeLibrary include("org.valkyrienskies.core:util:${rootProject.vs_core_version}") {
+    forgeRuntimeLibrary engineNested("org.valkyrienskies.core:util:${rootProject.vs_core_version}") {
         exclude group: 'org.joml', module: 'joml'
         transitive = false
     }
 
-    forgeRuntimeLibrary shadowCommon("org.valkyrienskies:physics_api_krunch:${rootProject.krunch_version}") {
+    forgeRuntimeLibrary engine("org.valkyrienskies:physics_api_krunch:${rootProject.krunch_version}") {
         exclude group: 'org.joml', module: 'joml'
         transitive = false
     }
 
-    forgeRuntimeLibrary shadowCommon("org.valkyrienskies:physics_api:${rootProject.krunch_api_version}") {
+    forgeRuntimeLibrary engine("org.valkyrienskies:physics_api:${rootProject.krunch_api_version}") {
         exclude group: 'org.joml', module: 'joml'
         transitive = false
     }
@@ -184,7 +192,13 @@ remapJar {
     input.set shadowJar.archiveFile
     dependsOn shadowJar
     archiveClassifier.set null
+    // Not a release: it is the mod without the engine, which only works inside releaseJar
+    destinationDirectory.set layout.buildDirectory.dir("modjar")
 }
+
+apply from: '../gradle-scripts/engine-free-release.gradle'
+// Publishes releaseJar, so it has to come after it
+apply from: '../gradle-scripts/publish-curseforge.gradle'
 
 compileKotlin {
     kotlinOptions.jvmTarget = '17'

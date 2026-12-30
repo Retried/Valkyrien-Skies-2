@@ -81,6 +81,13 @@ jobs:
           {
             echo "Minecraft $MINECRAFT, Forge $FORGE or newer 43.x. Needs Kotlin for Forge."
             echo
+            echo "**The physics engine is not included.** Download these files from the authors' server and put them in the folder \`valkyrienskies-engine\`, next to \`mods\`, on the client and on the server:"
+            echo
+            unzip -p "$JAR" META-INF/valkyrienskies/engine.txt |
+              while IFS=$'\t' read -r sha256 _ _ name url; do
+                echo "- [$name]($url) (sha256 \`$sha256\`)"
+              done
+            echo
             if [[ -n "$previous" ]]; then
               echo "Changes since $previous:"
               git log --no-merges --format='- %s' "$previous..$GITHUB_SHA"
